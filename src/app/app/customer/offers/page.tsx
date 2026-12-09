@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { formatUGX, formatDate } from "@/lib/utils";
 
 export default async function CustomerOffersPage() {
-  const auth = await requireRole(["customer"]);
+  await requireRole(["customer"]);
   const supabase = await createClient();
 
   const { data: quotes } = await supabase

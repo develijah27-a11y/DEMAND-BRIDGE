@@ -290,7 +290,7 @@ export function RequestWizard({
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid gap-4 sm:grid-cols-4">
                 <div>
                   <FieldLabel htmlFor="qty">Quantity</FieldLabel>
                   <Input
@@ -299,6 +299,15 @@ export function RequestWizard({
                     min="1"
                     value={quantity}
                     onChange={(e) => setQuantity(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <FieldLabel htmlFor="qtyUnit">Unit</FieldLabel>
+                  <Input
+                    id="qtyUnit"
+                    value={quantityUnit}
+                    onChange={(e) => setQuantityUnit(e.target.value)}
+                    placeholder="units / kg / bags"
                   />
                 </div>
                 <div>

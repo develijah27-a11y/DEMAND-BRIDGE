@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { formatUGX } from "@/lib/utils";
 
 export default async function MerchantSubscriptionPage() {
-  const auth = await requireRole(["merchant", "admin", "owner"]);
+  await requireRole(["merchant", "admin", "owner"]);
   const supabase = await createClient();
 
   const { data: plans } = await supabase
