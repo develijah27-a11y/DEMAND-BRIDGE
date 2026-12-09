@@ -1,0 +1,162 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { assertRole } from "@/modules/auth/session";
+import { businessProfileSchema } from "@/modules/validation/schemas";
+import { toActionError, AppError, type ActionResult } from "@/lib/errors";
+import { slugify } from "@/lib/utils";
+import { writeAuditLog } from "@/modules/audit/logger";
+
+export async function upsertBusinessProfileAction(
+  input: unknown
+): Promise<ActionResult<{ businessId: string }>> {
+  try {
+    const auth = await assertRole(["merchant", "admin", "owner"]);
+    const parsed = businessProfileSchema.safeParse(input);
+    if (!parsed.success) {
+      throw new AppError(parsed.error.issues[0]?.message || "Invalid business profile.", "VALIDATION_ERROR", 400);
+    }
+
+    const data = parsed.data;
+    const supabase = await createClient();
+
+    const { data: existing } = await supabase
+      .from("businesses")
+      .select("id")
+      .eq("owner_profile_id", auth.userId)
+      .is("deleted_at", null)
+      .maybeSingle<{ id: string }>();
+
+    if (existing) {
+      const { error } = await supabase
+        .from("businesses")
+        .update({
+          name: data.name,
+          description: data.description,
+          primary_phone: data.primary_phone,
+          whatsapp_phone: data.whatsapp_phone || null,
+          business_email: data.business_email,
+          headquarters_location_id: data.headquarters_location_id,
+          physical_address: data.physical_address,
+          registration_number: data.registration_number || null,
+          tin_number: data.tin_number || null,
+          covers_all_uganda: data.covers_all_uganda,
+          last_active_at: new Date().toISOString(),
+        })
+        .eq("id", existing.id);
+
+      if (error) throw new AppError(error.message, "DB_ERROR", 500);
+
+      revalidatePath("/app/business");
+      revalidatePath("/app/business/profile");
+      return { ok: true, data: { businessId: existing.id } };
+    }
+
+    const baseSlug = slugify(data.name) || "business";
+    const uniqueSlug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
+
+    const admin = createAdminClient();
+    const { data: created, error } = await admin
+      .from("businesses")
+      .insert({
+        owner_profile_id: auth.userId,
+        name: data.name,
+        slug: uniqueSlug,
+        description: data.description,
+        primary_phone: data.primary_phone,
+        whatsapp_phone: data.whatsapp_phone || null,
+        business_email: data.business_email,
+        headquarters_location_id: data.headquarters_location_id,
+        physical_address: data.physical_address,
+        registration_number: data.registration_number || null,
+        tin_number: data.tin_number || null,
+        covers_all_uganda: data.covers_all_uganda,
+        verification_status: "pending_review",
+        status: "pending",
+      })
+      .select("id")
+      .single<{ id: string }>();
+
+    if (error || !created) {
+      throw new AppError(error?.message || "Failed to register business.", "DB_ERROR", 500);
+    }
+
+    await admin.from("business_members").insert({
+      business_id: created.id,
+      profile_id: auth.userId,
+      member_role: "owner",
+    });
+
+    // Assign default Free plan subscription
+    const { data: freePlan } = await admin
+      .from("subscription_plans")
+      .select("id")
+      .eq("code", "free")
+      .single<{ id: string }>();
+
+    if (freePlan) {
+      await admin.from("subscriptions").insert({
+        business_id: created.id,
+        plan_id: freePlan.id,
+        status: "active",
+      });
+    }
+
+    await writeAuditLog({
+      actorId: auth.userId,
+      actorRole: auth.profile.role,
+      action: "BUSINESS_REGISTERED",
+      entityType: "businesses",
+      entityId: created.id,
+      details: { name: data.name },
+    });
+
+    revalidatePath("/app/business");
+    revalidatePath("/app/business/profile");
+    return { ok: true, data: { businessId: created.id } };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function updateBusinessCategoriesAndAreasAction(params: {
+  businessId: string;
+  categoryIds: string[];
+  locationIds: string[];
+}): Promise<ActionResult> {
+  try {
+    await assertRole(["merchant", "admin", "owner"]);
+    const supabase = await createClient();
+
+    await supabase.from("business_categories").delete().eq("business_id", params.businessId);
+    if (params.categoryIds.length > 0) {
+      await supabase.from("business_categories").insert(
+        params.categoryIds.map((catId, idx) => ({
+          business_id: params.businessId,
+          category_id: catId,
+          is_primary: idx === 0,
+        }))
+      );
+    }
+
+    await supabase.from("business_service_areas").delete().eq("business_id", params.businessId);
+    if (params.locationIds.length > 0) {
+      await supabase.from("business_service_areas").insert(
+        params.locationIds.map((locId) => ({
+          business_id: params.businessId,
+          location_id: locId,
+          delivery_available: true,
+          onsite_service_available: true,
+        }))
+      );
+    }
+
+    revalidatePath("/app/business/catalogue");
+    revalidatePath("/app/business/locations");
+    return { ok: true, data: undefined };
+  } catch (err) {
+    return toActionError(err);
+  }
+}

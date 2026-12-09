@@ -1,0 +1,213 @@
+"use client";
+
+import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/ui/Button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { FieldLabel, Input } from "@/components/ui/Input";
+import { PublicHeader } from "@/components/layout/PublicHeader";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [mode, setMode] = useState<"password" | "otp">("password");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handlePasswordLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const { error: authErr } = await supabase.auth.signInWithPassword({ email, password });
+      if (authErr) throw authErr;
+      router.push("/app/customer");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to sign in.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleSendOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const { error: otpErr } = await supabase.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (otpErr) throw otpErr;
+      setOtpSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to send verification code.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const { error: verifyErr } = await supabase.auth.verifyOtp({
+        email,
+        token: otpCode,
+        type: "email",
+      });
+      if (verifyErr) throw verifyErr;
+      router.push("/app/customer");
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Invalid verification code.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[var(--bg-page)]">
+      <PublicHeader />
+      <main className="mx-auto flex max-w-md flex-col px-4 py-12">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-xl">Sign in to DemandBridge</CardTitle>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              Access your customer requests, merchant leads, or platform console.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <div className="mb-5 grid grid-cols-2 gap-2 rounded-md bg-[var(--bg-subtle)] p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("password");
+                  setError(null);
+                }}
+                className={`rounded py-1.5 text-xs font-medium ${
+                  mode === "password"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                    : "text-[var(--text-secondary)]"
+                }`}
+              >
+                Password
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode("otp");
+                  setError(null);
+                }}
+                className={`rounded py-1.5 text-xs font-medium ${
+                  mode === "otp"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                    : "text-[var(--text-secondary)]"
+                }`}
+              >
+                Email Code (OTP)
+              </button>
+            </div>
+
+            {error ? (
+              <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+                {error}
+              </div>
+            ) : null}
+
+            {mode === "password" ? (
+              <form onSubmit={handlePasswordLogin} className="space-y-4">
+                <div>
+                  <FieldLabel htmlFor="email" required>
+                    Email address
+                  </FieldLabel>
+                  <Input
+                    id="email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@company.ug"
+                  />
+                </div>
+                <div>
+                  <FieldLabel htmlFor="password" required>
+                    Password
+                  </FieldLabel>
+                  <Input
+                    id="password"
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" loading={loading} className="w-full">
+                  Sign in
+                </Button>
+              </form>
+            ) : !otpSent ? (
+              <form onSubmit={handleSendOtp} className="space-y-4">
+                <div>
+                  <FieldLabel htmlFor="otp-email" required>
+                    Email address
+                  </FieldLabel>
+                  <Input
+                    id="otp-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                  />
+                </div>
+                <Button type="submit" loading={loading} className="w-full">
+                  Send verification code
+                </Button>
+              </form>
+            ) : (
+              <form onSubmit={handleVerifyOtp} className="space-y-4">
+                <p className="text-sm text-[var(--text-secondary)]">
+                  Enter the 6-digit code sent to <strong>{email}</strong>.
+                </p>
+                <div>
+                  <FieldLabel htmlFor="otp-code" required>
+                    Verification code
+                  </FieldLabel>
+                  <Input
+                    id="otp-code"
+                    type="text"
+                    required
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value)}
+                    placeholder="123456"
+                  />
+                </div>
+                <Button type="submit" loading={loading} className="w-full">
+                  Verify & Sign in
+                </Button>
+              </form>
+            )}
+
+            <p className="mt-6 text-center text-sm text-[var(--text-secondary)]">
+              New to DemandBridge?{" "}
+              <Link href="/register" className="font-medium text-[#14532D] hover:underline dark:text-emerald-400">
+                Create an account
+              </Link>
+            </p>
+          </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
+}

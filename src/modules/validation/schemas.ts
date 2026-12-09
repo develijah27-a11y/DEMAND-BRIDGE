@@ -1,0 +1,59 @@
+import { z } from "zod";
+
+export const createRequestSchema = z.object({
+  request_type: z.enum(["product", "service", "procurement"]),
+  category_id: z.string().uuid("Select a valid category"),
+  subcategory_id: z.string().uuid().optional().nullable(),
+  location_id: z.string().uuid("Select a valid district or location"),
+  title: z.string().min(5, "Title must be at least 5 characters").max(160),
+  description: z.string().min(15, "Provide at least 15 characters describing your need").max(4000),
+  budget_min_ugx: z.coerce.number().int().nonnegative().optional().nullable(),
+  budget_max_ugx: z.coerce.number().int().nonnegative().optional().nullable(),
+  quantity: z.coerce.number().positive().optional().nullable(),
+  quantity_unit: z.string().max(40).optional().nullable(),
+  deadline_date: z.string().optional().nullable(),
+  urgency: z.enum(["low", "normal", "high", "urgent"]).default("normal"),
+  contact_name: z.string().min(2, "Contact name is required").max(120),
+  contact_phone: z.string().max(30).optional().nullable(),
+  contact_email: z.string().email().optional().nullable(),
+  consent_to_share_contact: z.boolean(),
+  attributes: z.record(z.unknown()).default({}),
+});
+
+export const businessProfileSchema = z.object({
+  name: z.string().min(2, "Business name is required").max(140),
+  description: z.string().min(15, "Describe what your business supplies").max(2500),
+  primary_phone: z.string().min(9, "Enter a valid phone number").max(30),
+  whatsapp_phone: z.string().max(30).optional().nullable(),
+  business_email: z.string().email("Enter a valid business email"),
+  headquarters_location_id: z.string().uuid("Select headquarters location"),
+  physical_address: z.string().min(3, "Physical address is required").max(250),
+  registration_number: z.string().max(80).optional().nullable(),
+  tin_number: z.string().max(80).optional().nullable(),
+  covers_all_uganda: z.boolean().default(false),
+});
+
+export const quotationSchema = z.object({
+  lead_id: z.string().uuid(),
+  title: z.string().min(4).max(160),
+  description: z.string().min(10).max(3000),
+  delivery_fee_ugx: z.coerce.number().int().nonnegative().default(0),
+  labour_fee_ugx: z.coerce.number().int().nonnegative().default(0),
+  availability_summary: z.string().min(2).max(200),
+  delivery_timeline: z.string().min(2).max(200),
+  warranty_terms: z.string().max(500).optional().nullable(),
+  conditions: z.string().max(1000).optional().nullable(),
+  additional_notes: z.string().max(1000).optional().nullable(),
+  valid_until: z.string().min(8),
+  items: z
+    .array(
+      z.object({
+        item_name: z.string().min(1),
+        description: z.string().optional().nullable(),
+        quantity: z.coerce.number().positive(),
+        unit: z.string().default("unit"),
+        unit_price_ugx: z.coerce.number().int().nonnegative(),
+      })
+    )
+    .min(1, "Add at least one line item"),
+});
