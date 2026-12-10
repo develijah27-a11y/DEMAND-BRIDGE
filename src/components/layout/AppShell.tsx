@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 export interface NavItem {
   href: string;
   label: string;
+  badgeCount?: number;
 }
 
 export function AppShell({
@@ -57,13 +58,18 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "block rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors",
                   active
                     ? "bg-[#14532D]/10 text-[#14532D] dark:bg-emerald-500/15 dark:text-emerald-300"
                     : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
                 )}
               >
-                {item.label}
+                <span>{item.label}</span>
+                {item.badgeCount && item.badgeCount > 0 ? (
+                  <span className="rounded-full bg-[#14532D] px-2 py-0.5 text-[10px] font-semibold text-white dark:bg-emerald-600">
+                    {item.badgeCount}
+                  </span>
+                ) : null}
               </Link>
             );
           })}
@@ -125,6 +131,22 @@ export function AppShell({
                   {item.label}
                 </Link>
               ))}
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
+              {userEmail ? (
+                <span className="truncate pr-3 text-xs text-[var(--text-muted)]">{userEmail}</span>
+              ) : (
+                <span />
+              )}
+              <form action="/api/auth/signout" method="post">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                >
+                  <LogOut className="h-3.5 w-3.5" />
+                  Sign out
+                </button>
+              </form>
             </div>
           </nav>
         ) : null}

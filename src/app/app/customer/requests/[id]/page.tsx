@@ -128,7 +128,50 @@ export default async function CustomerRequestDetailPage({
             description="Matched businesses review your request and submit itemized quotations here."
           />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-5">
+            {/* Side-by-Side Offer Comparison Table */}
+            {quotes.length >= 2 ? (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Compare Offers Side by Side</CardTitle>
+                </CardHeader>
+                <CardContent className="overflow-x-auto p-0">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)]">
+                      <tr>
+                        <th className="px-4 py-3 font-medium">Business</th>
+                        <th className="px-4 py-3 font-medium">Total Price</th>
+                        <th className="px-4 py-3 font-medium">Availability</th>
+                        <th className="px-4 py-3 font-medium">Delivery</th>
+                        <th className="px-4 py-3 font-medium">Warranty</th>
+                        <th className="px-4 py-3 font-medium">Valid Until</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--border-subtle)]">
+                      {quotes.map((q) => {
+                        const biz = Array.isArray(q.businesses) ? q.businesses[0] : q.businesses;
+                        return (
+                          <tr key={`cmp-${q.id}`} className={q.status === "selected" ? "bg-emerald-50/40 dark:bg-emerald-950/20" : ""}>
+                            <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
+                              {(biz as { name?: string } | null)?.name ?? "Merchant"}
+                            </td>
+                            <td className="px-4 py-3 font-semibold tabular-nums text-[var(--text-primary)]">
+                              {formatUGX(q.total_ugx)}
+                            </td>
+                            <td className="px-4 py-3 text-[var(--text-secondary)]">{q.availability_summary}</td>
+                            <td className="px-4 py-3 text-[var(--text-secondary)]">{q.delivery_timeline}</td>
+                            <td className="px-4 py-3 text-[var(--text-secondary)]">{q.warranty_terms || "—"}</td>
+                            <td className="px-4 py-3 text-[var(--text-muted)]">{formatDate(q.valid_until)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </CardContent>
+              </Card>
+            ) : null}
+
+            <div className="grid gap-4 md:grid-cols-2">
             {quotes.map((q) => {
               const biz = q.businesses as { name?: string; verification_status?: string } | null;
               return (
@@ -174,6 +217,7 @@ export default async function CustomerRequestDetailPage({
                 </Card>
               );
             })}
+            </div>
           </div>
         )}
       </div>

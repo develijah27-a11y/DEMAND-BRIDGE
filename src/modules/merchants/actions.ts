@@ -43,6 +43,9 @@ export async function upsertBusinessProfileAction(
           registration_number: data.registration_number || null,
           tin_number: data.tin_number || null,
           covers_all_uganda: data.covers_all_uganda,
+          ...(data.verification_documents
+            ? { verification_documents: data.verification_documents }
+            : {}),
           last_active_at: new Date().toISOString(),
         })
         .eq("id", existing.id);
@@ -73,6 +76,7 @@ export async function upsertBusinessProfileAction(
         registration_number: data.registration_number || null,
         tin_number: data.tin_number || null,
         covers_all_uganda: data.covers_all_uganda,
+        verification_documents: data.verification_documents ?? [],
         verification_status: "pending_review",
         status: "pending",
       })

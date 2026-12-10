@@ -66,6 +66,18 @@ export async function createPurchaseRequestAction(
       });
     }
 
+    if (data.attachments.length > 0) {
+      await supabase.from("request_attachments").insert(
+        data.attachments.map((att) => ({
+          request_id: created.id,
+          storage_path: att.storage_path,
+          file_name: att.file_name,
+          mime_type: att.mime_type,
+          size_bytes: att.size_bytes,
+        }))
+      );
+    }
+
     await trackPlatformEvent({
       eventName: "REQUEST_CREATED",
       actorId: auth.userId,

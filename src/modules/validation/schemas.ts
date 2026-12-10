@@ -18,6 +18,17 @@ export const createRequestSchema = z.object({
   contact_email: z.string().email().optional().nullable(),
   consent_to_share_contact: z.boolean(),
   attributes: z.record(z.unknown()).default({}),
+  attachments: z
+    .array(
+      z.object({
+        storage_path: z.string().min(1),
+        file_name: z.string().min(1),
+        mime_type: z.string().min(1),
+        size_bytes: z.number().int().positive(),
+      })
+    )
+    .max(5)
+    .default([]),
 });
 
 export const businessProfileSchema = z.object({
@@ -31,6 +42,16 @@ export const businessProfileSchema = z.object({
   registration_number: z.string().max(80).optional().nullable(),
   tin_number: z.string().max(80).optional().nullable(),
   covers_all_uganda: z.boolean().default(false),
+  verification_documents: z
+    .array(
+      z.object({
+        storage_path: z.string().min(1),
+        file_name: z.string().min(1),
+        mime_type: z.string().min(1),
+      })
+    )
+    .max(5)
+    .optional(),
 });
 
 export const quotationSchema = z.object({

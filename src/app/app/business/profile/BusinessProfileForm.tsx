@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { upsertBusinessProfileAction } from "@/modules/merchants/actions";
+import { uploadValidatedFile } from "@/lib/upload";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
@@ -26,6 +27,8 @@ export function BusinessProfileForm({
   );
   const [physicalAddress, setPhysicalAddress] = useState(business?.physical_address ?? "");
   const [coversAllUganda, setCoversAllUganda] = useState(business?.covers_all_uganda ?? false);
+  const [docs, setDocs] = useState<Array<{ storage_path: string; file_name: string; mime_type: string }>>([]);
+  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -43,6 +46,7 @@ export function BusinessProfileForm({
       headquarters_location_id: hqLocationId,
       physical_address: physicalAddress,
       covers_all_uganda: coversAllUganda,
+      ...(docs.length > 0 ? { verification_documents: docs } : {}),
     });
 
     setLoading(false);
@@ -115,7 +119,47 @@ export function BusinessProfileForm({
             />
             We deliver or operate nationwide across Uganda
           </label>
-          <Button type="submit" loading={loading}>
+          <div>
+            <FieldLabel htmlFor="bdocs">Verification Documents (Certificate / TIN / ID, max 5 MB)</FieldLabel>
+            <input
+              id="bdocs"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              disabled={uploading}
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setUploading(true);
+                setMessage(null);
+                try {
+                  const uploaded = await uploadValidatedFile(file, "merchant_verification");
+                  setDocs((prev) => [
+                    ...prev,
+                    {
+                      storage_path: uploaded.storage_path,
+                      file_name: uploaded.file_name,
+                      mime_type: uploaded.mime_type,
+                    },
+                  ]);
+                } catch (err) {
+                  setMessage(err instanceof Error ? err.message : "Upload failed.");
+                } finally {
+                  setUploading(false);
+                  e.target.value = "";
+                }
+              }}
+              className="block w-full text-xs text-[var(--text-secondary)]"
+            />
+            {docs.length > 0 ? (
+              <ul className="mt-2 space-y-1 text-xs text-[var(--text-muted)]">
+                {docs.map((d) => (
+                  <li key={d.storage_path}>Uploaded: {d.file_name}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+
+          <Button type="submit" loading={loading || uploading}>
             Save Business Profile
           </Button>
         </form>

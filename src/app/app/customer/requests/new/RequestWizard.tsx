@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { createPurchaseRequestAction } from "@/modules/requests/actions";
+import { uploadValidatedFile, type UploadedFileRef } from "@/lib/upload";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
@@ -52,6 +53,8 @@ export function RequestWizard({
   const [authed, setAuthed] = useState(isAuthenticated);
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
+  const [attachments, setAttachments] = useState<UploadedFileRef[]>([]);
+  const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -131,6 +134,7 @@ export function RequestWizard({
       contact_email: contactEmail || null,
       consent_to_share_contact: consent,
       attributes,
+      attachments,
     });
 
     setLoading(false);
@@ -454,6 +458,41 @@ export function RequestWizard({
                       </Button>
                     </div>
                   )}
+                </div>
+              ) : null}
+
+              {authed ? (
+                <div>
+                  <FieldLabel htmlFor="req-files">Optional Attachments (Images or PDF, max 5 MB)</FieldLabel>
+                  <input
+                    id="req-files"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,application/pdf"
+                    disabled={uploading}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      setUploading(true);
+                      setError(null);
+                      try {
+                        const uploaded = await uploadValidatedFile(file, "request_attachment");
+                        setAttachments((prev) => [...prev, uploaded]);
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : "Upload failed.");
+                      } finally {
+                        setUploading(false);
+                        e.target.value = "";
+                      }
+                    }}
+                    className="block w-full text-xs text-[var(--text-secondary)]"
+                  />
+                  {attachments.length > 0 ? (
+                    <ul className="mt-2 space-y-1 text-xs text-[var(--text-muted)]">
+                      {attachments.map((a) => (
+                        <li key={a.storage_path}>Attached: {a.file_name}</li>
+                      ))}
+                    </ul>
+                  ) : null}
                 </div>
               ) : null}
 
