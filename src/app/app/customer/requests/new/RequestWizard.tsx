@@ -39,10 +39,13 @@ export function RequestWizard({
   const [deadlineDate, setDeadlineDate] = useState("");
   const [urgency, setUrgency] = useState<RequestUrgency>("normal");
 
-  // Type-specific structured attributes
+  // Conditional category/type-specific structured attributes
+  const selectedCategory = categories.find((c) => c.id === categoryId);
+  const catSlug = selectedCategory?.slug ?? "";
   const [brandOrSkill, setBrandOrSkill] = useState("");
   const [conditionOrSite, setConditionOrSite] = useState("");
   const [deliveryOrSpecs, setDeliveryOrSpecs] = useState("");
+  const [warrantyOrAlternatives, setWarrantyOrAlternatives] = useState("");
 
   // Contact & OTP verification
   const [contactName, setContactName] = useState(defaultName || "");
@@ -116,6 +119,7 @@ export function RequestWizard({
     if (brandOrSkill) attributes.brand_or_skill = brandOrSkill;
     if (conditionOrSite) attributes.condition_or_site = conditionOrSite;
     if (deliveryOrSpecs) attributes.delivery_or_specs = deliveryOrSpecs;
+    if (warrantyOrAlternatives) attributes.warranty_or_alternatives = warrantyOrAlternatives;
 
     const res = await createPurchaseRequestAction({
       request_type: requestType,
@@ -267,23 +271,34 @@ export function RequestWizard({
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <FieldLabel htmlFor="attr1">
-                    {requestType === "product"
-                      ? "Preferred Brand / Model"
-                      : requestType === "service"
-                        ? "Required Skills / Trade"
-                        : "Key Materials / Scope"}
+                    {requestType === "service"
+                      ? "Type of Service / Required Trade"
+                      : catSlug.includes("construction")
+                        ? "Material / Product Name & Grade"
+                        : catSlug.includes("electronics")
+                          ? "Preferred Brand & Model"
+                          : "Preferred Brand / Variety / Spec"}
                   </FieldLabel>
                   <Input
                     id="attr1"
                     value={brandOrSkill}
                     onChange={(e) => setBrandOrSkill(e.target.value)}
+                    placeholder={
+                      catSlug.includes("construction")
+                        ? "e.g., Hima / Tororo Cement 32.5N"
+                        : requestType === "service"
+                          ? "e.g., Certified Solar Electrician"
+                          : "e.g., HP ProBook / SunKing"
+                    }
                   />
                 </div>
                 <div>
                   <FieldLabel htmlFor="attr2">
-                    {requestType === "product"
-                      ? "Condition (New / Refurbished)"
-                      : "Site / Delivery Address Details"}
+                    {requestType === "service"
+                      ? "Site Location & Access Details"
+                      : catSlug.includes("construction")
+                        ? "Acceptable Brand Alternatives"
+                        : "Condition (New / Refurbished)"}
                   </FieldLabel>
                   <Input
                     id="attr2"
@@ -291,6 +306,20 @@ export function RequestWizard({
                     onChange={(e) => setConditionOrSite(e.target.value)}
                   />
                 </div>
+              </div>
+
+              <div>
+                <FieldLabel htmlFor="attr4">
+                  {requestType === "service"
+                    ? "Scope of Work / Tools Needed"
+                    : "Warranty / Quality Requirements"}
+                </FieldLabel>
+                <Input
+                  id="attr4"
+                  value={warrantyOrAlternatives}
+                  onChange={(e) => setWarrantyOrAlternatives(e.target.value)}
+                  placeholder="e.g., Minimum 12-month warranty or manufacturer seal"
+                />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-4">

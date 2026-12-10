@@ -26,17 +26,67 @@ export async function respondToLeadAction(
       .single();
 
     if (!lead) throw new AppError("Lead not found or access denied.", "NOT_FOUND", 404);
-    if (lead.status !== "new") {
+    if (lead.status !== "new" && lead.status !== "reviewing") {
       throw new AppError("This opportunity has already been responded to.", "INVALID_STATE", 400);
+    }
+
+    // Check active subscription & monthly lead allowance when accepting
+    let activeSub: {
+      id: string;
+      leads_used_in_period: number;
+      plan_code: string;
+      allowance: number;
+    } | null = null;
+
+    if (decision === "accept") {
+      const { data: sub } = await admin
+        .from("subscriptions")
+        .select("id, leads_used_in_period, subscription_plans(code, monthly_lead_allowance)")
+        .eq("business_id", lead.business_id)
+        .eq("status", "active")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (sub) {
+        const planRaw = Array.isArray(sub.subscription_plans)
+          ? sub.subscription_plans[0]
+          : sub.subscription_plans;
+        const plan = planRaw as { code?: string; monthly_lead_allowance?: number } | null;
+        activeSub = {
+          id: sub.id,
+          leads_used_in_period: sub.leads_used_in_period ?? 0,
+          plan_code: plan?.code ?? "free",
+          allowance: plan?.monthly_lead_allowance ?? 5,
+        };
+
+        if (activeSub.plan_code === "free" && activeSub.leads_used_in_period >= activeSub.allowance) {
+          throw new AppError(
+            `Starter plan monthly limit of ${activeSub.allowance} leads reached. Upgrade to Growth (UGX 30,000/month) to accept more leads.`,
+            "PLAN_LIMIT_REACHED",
+            402
+          );
+        }
+      }
     }
 
     const nextStatus: LeadStatus = decision === "accept" ? "accepted" : "declined";
     const now = new Date().toISOString();
 
+    const coveredByGrowthPlan =
+      decision === "accept" &&
+      activeSub !== null &&
+      activeSub.plan_code === "growth" &&
+      activeSub.leads_used_in_period < activeSub.allowance;
+
+    const effectiveFeeUgx = coveredByGrowthPlan ? 0 : lead.lead_fee_ugx;
+
     const { error } = await supabase
       .from("leads")
       .update({
         status: nextStatus,
+        lead_fee_ugx: effectiveFeeUgx,
+        is_billable: decision === "accept" && !coveredByGrowthPlan && effectiveFeeUgx > 0,
         accepted_at: decision === "accept" ? now : null,
         declined_at: decision === "decline" ? now : null,
       })
@@ -47,12 +97,21 @@ export async function respondToLeadAction(
     await supabase.from("lead_events").insert({
       lead_id: leadId,
       actor_id: auth.userId,
-      from_status: "new",
+      from_status: lead.status,
       to_status: nextStatus,
-      note: declineNote || null,
+      note: coveredByGrowthPlan
+        ? "Accepted (included in Growth monthly allowance)"
+        : declineNote || null,
     });
 
-    if (decision === "accept" && lead.is_billable && lead.lead_fee_ugx > 0) {
+    if (decision === "accept" && activeSub) {
+      await admin
+        .from("subscriptions")
+        .update({ leads_used_in_period: activeSub.leads_used_in_period + 1 })
+        .eq("id", activeSub.id);
+    }
+
+    if (decision === "accept" && !coveredByGrowthPlan && lead.is_billable && effectiveFeeUgx > 0) {
       await admin
         .from("billing_records")
         .upsert(
@@ -60,8 +119,8 @@ export async function respondToLeadAction(
             business_id: lead.business_id,
             charge_type: "lead_charge",
             lead_id: lead.id,
-            description: `Qualified lead fee`,
-            amount_ugx: lead.lead_fee_ugx,
+            description: "Qualified lead fee",
+            amount_ugx: effectiveFeeUgx,
             status: "pending",
           },
           { onConflict: "lead_id,charge_type", ignoreDuplicates: true }
@@ -72,7 +131,7 @@ export async function respondToLeadAction(
         actorId: auth.userId,
         requestId: lead.request_id,
         businessId: lead.business_id,
-        metadata: { amount_ugx: lead.lead_fee_ugx, lead_id: lead.id },
+        metadata: { amount_ugx: effectiveFeeUgx, lead_id: lead.id },
       });
     }
 
@@ -102,6 +161,7 @@ export async function respondToLeadAction(
     revalidatePath("/app/business");
     revalidatePath("/app/business/opportunities");
     revalidatePath("/app/business/leads");
+    revalidatePath("/app/business/billing");
     return { ok: true, data: undefined };
   } catch (err) {
     return toActionError(err);
@@ -110,9 +170,19 @@ export async function respondToLeadAction(
 
 export async function updateLeadStatusAction(params: {
   leadId: string;
-  toStatus: Extract<LeadStatus, "contacted" | "won" | "lost">;
+  toStatus: Extract<
+    LeadStatus,
+    | "reviewing"
+    | "preparing_quote"
+    | "contacted"
+    | "customer_reviewing"
+    | "follow_up_required"
+    | "won"
+    | "lost"
+  >;
   lostReason?: LostReasonCode;
   lostNotes?: string;
+  note?: string;
 }): Promise<ActionResult> {
   try {
     const auth = await assertRole(["merchant"]);
@@ -149,7 +219,7 @@ export async function updateLeadStatusAction(params: {
       actor_id: auth.userId,
       from_status: lead.status,
       to_status: params.toStatus,
-      note: params.lostNotes ?? null,
+      note: params.note || params.lostNotes || null,
       metadata: params.lostReason ? { lost_reason: params.lostReason } : {},
     });
 

@@ -118,8 +118,34 @@ export async function runMatchingForRequest(requestId: string): Promise<{
   if (ranked.length === 0) {
     await admin
       .from("purchase_requests")
-      .update({ status: "verified" })
+      .update({ status: "no_available_suppliers" })
       .eq("id", requestId);
+
+    // Notify admins & owners about unfulfilled demand so they can source suppliers
+    const { data: admins } = await admin
+      .from("profiles")
+      .select("id")
+      .in("role", ["admin", "owner"])
+      .eq("is_active", true);
+
+    for (const adm of admins ?? []) {
+      await notify({
+        userId: adm.id,
+        eventType: "UNFULFILLED_DEMAND",
+        title: "Unfulfilled request: no available suppliers",
+        body: `Request "${req.title}" has 0 eligible verified businesses in this category/district.`,
+        actionUrl: `/admin/requests/${requestId}`,
+      });
+    }
+
+    await trackPlatformEvent({
+      eventName: "MATCH_GENERATED",
+      requestId,
+      categoryId: req.category_id,
+      locationId: req.location_id,
+      metadata: { matched_count: 0, status: "no_available_suppliers" },
+    });
+
     return { matchedCount: 0, businessIds: [] };
   }
 
@@ -185,9 +211,16 @@ export async function runMatchingForRequest(requestId: string): Promise<{
     });
   }
 
+  const nextRequestStatus =
+    matchedIds.length === 0
+      ? "no_available_suppliers"
+      : matchedIds.length < Math.min(3, maxMatches)
+        ? "partially_fulfilled"
+        : "matched";
+
   await admin
     .from("purchase_requests")
-    .update({ status: matchedIds.length > 0 ? "matched" : "verified" })
+    .update({ status: nextRequestStatus })
     .eq("id", requestId);
 
   await trackPlatformEvent({

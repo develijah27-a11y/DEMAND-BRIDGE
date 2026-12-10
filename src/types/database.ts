@@ -14,12 +14,25 @@ export type RequestStatus =
   | "verified"
   | "matching"
   | "matched"
+  | "partially_fulfilled"
+  | "no_available_suppliers"
   | "offers_received"
   | "selected"
   | "fulfilled"
   | "cancelled"
   | "expired";
-export type LeadStatus = "new" | "accepted" | "declined" | "contacted" | "quoted" | "won" | "lost";
+export type LeadStatus =
+  | "new"
+  | "reviewing"
+  | "accepted"
+  | "preparing_quote"
+  | "declined"
+  | "contacted"
+  | "quoted"
+  | "customer_reviewing"
+  | "follow_up_required"
+  | "won"
+  | "lost";
 export type LostReasonCode =
   | "price_too_high"
   | "out_of_stock"

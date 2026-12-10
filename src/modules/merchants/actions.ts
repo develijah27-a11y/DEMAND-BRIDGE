@@ -8,6 +8,7 @@ import { businessProfileSchema } from "@/modules/validation/schemas";
 import { toActionError, AppError, type ActionResult } from "@/lib/errors";
 import { slugify } from "@/lib/utils";
 import { writeAuditLog } from "@/modules/audit/logger";
+import { recomputeCoverageForBusiness } from "@/modules/locations/coverage";
 
 export async function upsertBusinessProfileAction(
   input: unknown
@@ -159,6 +160,65 @@ export async function updateBusinessCategoriesAndAreasAction(params: {
 
     revalidatePath("/app/business/catalogue");
     revalidatePath("/app/business/locations");
+    revalidatePath("/coverage");
+    await recomputeCoverageForBusiness(params.businessId);
+    return { ok: true, data: undefined };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function addBusinessCapabilityAction(params: {
+  businessId: string;
+  capabilityType: "product" | "service" | "procurement";
+  title: string;
+  description?: string;
+  keywordsCsv: string;
+  minOrderUgx?: number | null;
+  maxOrderUgx?: number | null;
+}): Promise<ActionResult> {
+  try {
+    await assertRole(["merchant", "admin", "owner"]);
+    const supabase = await createClient();
+
+    const keywords = params.keywordsCsv
+      .split(",")
+      .map((k) => k.trim().toLowerCase())
+      .filter(Boolean);
+
+    const { error } = await supabase.from("business_capabilities").insert({
+      business_id: params.businessId,
+      capability_type: params.capabilityType,
+      title: params.title.trim(),
+      description: params.description?.trim() || null,
+      keywords,
+      min_order_ugx: params.minOrderUgx ?? null,
+      max_order_ugx: params.maxOrderUgx ?? null,
+      is_available: true,
+    });
+
+    if (error) throw new AppError(error.message, "DB_ERROR", 500);
+
+    revalidatePath("/app/business/catalogue");
+    return { ok: true, data: undefined };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function deleteBusinessCapabilityAction(capabilityId: string): Promise<ActionResult> {
+  try {
+    await assertRole(["merchant", "admin", "owner"]);
+    const supabase = await createClient();
+
+    const { error } = await supabase
+      .from("business_capabilities")
+      .delete()
+      .eq("id", capabilityId);
+
+    if (error) throw new AppError(error.message, "DB_ERROR", 500);
+
+    revalidatePath("/app/business/catalogue");
     return { ok: true, data: undefined };
   } catch (err) {
     return toActionError(err);

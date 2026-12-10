@@ -6,6 +6,7 @@ import { assertRole } from "@/modules/auth/session";
 import { toActionError, AppError, type ActionResult } from "@/lib/errors";
 import { writeAuditLog } from "@/modules/audit/logger";
 import { notify } from "@/modules/notifications/service";
+import { recomputeCoverageForBusiness } from "@/modules/locations/coverage";
 import type { CoverageStatus, VerificationStatus } from "@/types/database";
 
 export async function verifyBusinessAction(params: {
@@ -34,6 +35,8 @@ export async function verifyBusinessAction(params: {
       .single();
 
     if (error || !biz) throw new AppError(error?.message || "Business not found.", "DB_ERROR", 500);
+
+    await recomputeCoverageForBusiness(params.businessId);
 
     await writeAuditLog({
       actorId: auth.userId,

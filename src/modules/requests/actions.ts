@@ -29,6 +29,26 @@ export async function createPurchaseRequestAction(
     const data = parsed.data;
     const supabase = await createClient();
 
+    // Prevent accidental duplicate request submissions within 5 minutes
+    const fiveMinAgo = new Date(Date.now() - 5 * 60_000).toISOString();
+    const { data: recentDup } = await supabase
+      .from("purchase_requests")
+      .select("id")
+      .eq("customer_id", auth.userId)
+      .eq("category_id", data.category_id)
+      .eq("location_id", data.location_id)
+      .ilike("title", data.title.trim())
+      .gte("created_at", fiveMinAgo)
+      .maybeSingle<{ id: string }>();
+
+    if (recentDup) {
+      throw new AppError(
+        "You already submitted this exact request a moment ago. Redirecting to your existing request.",
+        "DUPLICATE_REQUEST",
+        409
+      );
+    }
+
     const { data: created, error } = await supabase
       .from("purchase_requests")
       .insert({
@@ -117,6 +137,52 @@ export async function createPurchaseRequestAction(
     revalidatePath("/app/customer/requests");
 
     return { ok: true, data: { requestId: created.id, matchedCount } };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function updatePurchaseRequestAction(params: {
+  requestId: string;
+  title: string;
+  description: string;
+  budget_min_ugx?: number | null;
+  budget_max_ugx?: number | null;
+  deadline_date?: string | null;
+}): Promise<ActionResult> {
+  try {
+    const auth = await assertRole(["customer", "admin", "owner"]);
+    const supabase = await createClient();
+
+    const { data: existing } = await supabase
+      .from("purchase_requests")
+      .select("id, status, customer_id")
+      .eq("id", params.requestId)
+      .eq("customer_id", auth.userId)
+      .single();
+
+    if (!existing) throw new AppError("Request not found.", "NOT_FOUND", 404);
+    if (!["draft", "pending_verification", "verified", "no_available_suppliers"].includes(existing.status)) {
+      throw new AppError("Requests with active offers or selection cannot be edited.", "INVALID_STATE", 400);
+    }
+
+    const { error } = await supabase
+      .from("purchase_requests")
+      .update({
+        title: params.title.trim(),
+        description: params.description.trim(),
+        budget_min_ugx: params.budget_min_ugx ?? null,
+        budget_max_ugx: params.budget_max_ugx ?? null,
+        deadline_date: params.deadline_date || null,
+      })
+      .eq("id", params.requestId)
+      .eq("customer_id", auth.userId);
+
+    if (error) throw new AppError(error.message, "DB_ERROR", 500);
+
+    revalidatePath(`/app/customer/requests/${params.requestId}`);
+    revalidatePath("/app/customer/requests");
+    return { ok: true, data: undefined };
   } catch (err) {
     return toActionError(err);
   }

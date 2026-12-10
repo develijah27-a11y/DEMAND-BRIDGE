@@ -99,3 +99,110 @@ export async function verifyPaymentRecordAction(
     return toActionError(err);
   }
 }
+
+export async function disputeBillingRecordAction(params: {
+  billingRecordId: string;
+  reason: string;
+}): Promise<ActionResult> {
+  try {
+    const auth = await assertRole(["merchant"]);
+    const supabase = await createClient();
+
+    if (!params.reason.trim() || params.reason.trim().length < 5) {
+      throw new AppError("Provide a clear reason for the dispute.", "VALIDATION_ERROR", 400);
+    }
+
+    const { data: rec } = await supabase
+      .from("billing_records")
+      .select("id, business_id, dispute_status")
+      .eq("id", params.billingRecordId)
+      .single();
+
+    if (!rec) throw new AppError("Billing record not found.", "NOT_FOUND", 404);
+    if (rec.dispute_status === "open") {
+      throw new AppError("A dispute is already open for this charge.", "INVALID_STATE", 400);
+    }
+
+    const admin = createAdminClient();
+    await admin
+      .from("billing_records")
+      .update({
+        dispute_status: "open",
+        dispute_reason: params.reason.trim(),
+        status: "disputed",
+      })
+      .eq("id", rec.id);
+
+    await writeAuditLog({
+      actorId: auth.userId,
+      actorRole: auth.profile.role,
+      action: "BILLING_DISPUTE_OPENED",
+      entityType: "billing_records",
+      entityId: rec.id,
+      details: { reason: params.reason.trim() },
+    });
+
+    revalidatePath("/app/business/billing");
+    revalidatePath("/admin/revenue");
+    return { ok: true, data: undefined };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function resolveBillingDisputeAction(params: {
+  billingRecordId: string;
+  decision: "approve_refund" | "reject";
+}): Promise<ActionResult> {
+  try {
+    const auth = await assertRole(["admin", "owner"]);
+    const admin = createAdminClient();
+
+    const { data: rec } = await admin
+      .from("billing_records")
+      .select("*")
+      .eq("id", params.billingRecordId)
+      .single();
+
+    if (!rec) throw new AppError("Billing record not found.", "NOT_FOUND", 404);
+
+    if (params.decision === "approve_refund") {
+      await admin
+        .from("billing_records")
+        .update({ status: "refunded", dispute_status: "resolved" })
+        .eq("id", rec.id);
+
+      await admin.from("refunds").insert({
+        billing_record_id: rec.id,
+        business_id: rec.business_id,
+        amount_ugx: rec.amount_ugx,
+        reason: rec.dispute_reason || "Approved lead dispute refund",
+        status: "processed",
+        approved_by: auth.userId,
+        processed_at: new Date().toISOString(),
+      });
+    } else {
+      await admin
+        .from("billing_records")
+        .update({ status: "pending", dispute_status: "rejected" })
+        .eq("id", rec.id);
+    }
+
+    await writeAuditLog({
+      actorId: auth.userId,
+      actorRole: auth.profile.role,
+      action: `BILLING_DISPUTE_${params.decision.toUpperCase()}`,
+      entityType: "billing_records",
+      entityId: rec.id,
+      isSensitive: true,
+      details: { amount_ugx: rec.amount_ugx },
+    });
+
+    revalidatePath("/admin/revenue");
+    revalidatePath("/owner/revenue");
+    revalidatePath("/app/business/billing");
+    return { ok: true, data: undefined };
+  } catch (err) {
+    return toActionError(err);
+  }
+}

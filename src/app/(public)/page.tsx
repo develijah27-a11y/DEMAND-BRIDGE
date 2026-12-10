@@ -30,7 +30,7 @@ export default async function HomePage() {
             <p className="mt-5 text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
               Stop spending hours calling unverified numbers. Submit one structured purchase,
               service, or procurement request—DemandBridge qualifies your need and routes it to
-              3–5 capable businesses in Uganda.
+              eligible, verified businesses in Uganda (up to 5 per request).
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
@@ -86,7 +86,7 @@ export default async function HomePage() {
             {
               step: "02",
               title: "Matched to capable businesses",
-              body: "Our rules-based matching engine filters by category, capability, and service area—routing your request to 3–5 eligible merchants.",
+              body: "Our rules-based matching engine filters by category, capability, and service area—notifying eligible verified merchants (or placing unfulfilled demand into our sourcing queue).",
             },
             {
               step: "03",
