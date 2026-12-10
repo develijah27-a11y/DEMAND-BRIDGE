@@ -19,6 +19,43 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  async function redirectAfterLogin() {
+    const params = new URLSearchParams(window.location.search);
+    const redirectParam = params.get("redirect");
+    if (redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
+      router.push(redirectParam);
+      router.refresh();
+      return;
+    }
+
+    const supabase = createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (user) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", user.id)
+        .maybeSingle<{ role: string }>();
+
+      const roleRoutes: Record<string, string> = {
+        customer: "/app/customer",
+        merchant: "/app/business",
+        admin: "/admin",
+        owner: "/owner",
+      };
+      const dest = (profile?.role && roleRoutes[profile.role]) || "/app/customer";
+      router.push(dest);
+      router.refresh();
+      return;
+    }
+
+    router.push("/app/customer");
+    router.refresh();
+  }
+
   async function handlePasswordLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
@@ -27,8 +64,7 @@ export default function LoginPage() {
       const supabase = createClient();
       const { error: authErr } = await supabase.auth.signInWithPassword({ email, password });
       if (authErr) throw authErr;
-      router.push("/app/customer");
-      router.refresh();
+      await redirectAfterLogin();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to sign in.");
     } finally {
@@ -67,8 +103,7 @@ export default function LoginPage() {
         type: "email",
       });
       if (verifyErr) throw verifyErr;
-      router.push("/app/customer");
-      router.refresh();
+      await redirectAfterLogin();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Invalid verification code.");
     } finally {

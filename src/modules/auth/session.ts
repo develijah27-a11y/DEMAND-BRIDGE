@@ -20,13 +20,35 @@ export async function getOptionalAuth(): Promise<AuthContext | null> {
 
   if (!user) return null;
 
-  const { data: profile } = await supabase
+  let { data: profile } = await supabase
     .from("profiles")
     .select("*")
     .eq("id", user.id)
-    .single<Profile>();
+    .maybeSingle<Profile>();
 
-  if (!profile) return null;
+  // Auto-heal missing profile so a valid auth session never causes a redirect loop
+  if (!profile) {
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    const admin = createAdminClient();
+    const intendedRole = user.user_metadata?.intended_role === "merchant" ? "merchant" : "customer";
+    const { data: created } = await admin
+      .from("profiles")
+      .upsert(
+        {
+          id: user.id,
+          role: intendedRole,
+          full_name: (user.user_metadata?.full_name as string) || "",
+          email: user.email ?? null,
+          phone: user.phone ?? null,
+        },
+        { onConflict: "id" }
+      )
+      .select("*")
+      .single<Profile>();
+    profile = created ?? null;
+  }
+
+  if (!profile || !profile.is_active) return null;
 
   return {
     userId: user.id,

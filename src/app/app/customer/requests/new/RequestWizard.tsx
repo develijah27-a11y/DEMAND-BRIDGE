@@ -175,11 +175,10 @@ export function RequestWizard({
                       key={opt.id}
                       type="button"
                       onClick={() => setRequestType(opt.id)}
-                      className={`rounded-md border p-3 text-left transition-colors ${
-                        requestType === opt.id
-                          ? "border-[#14532D] bg-[#14532D]/5 dark:border-emerald-500 dark:bg-emerald-500/10"
-                          : "border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)]"
-                      }`}
+                      className={`rounded-md border p-3 text-left transition-colors ${requestType === opt.id
+                        ? "border-[#14532D] bg-[#14532D]/5 dark:border-emerald-500 dark:bg-emerald-500/10"
+                        : "border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)]"
+                        }`}
                     >
                       <p className="text-sm font-semibold text-[var(--text-primary)]">{opt.label}</p>
                       <p className="mt-1 text-xs text-[var(--text-secondary)]">{opt.desc}</p>
