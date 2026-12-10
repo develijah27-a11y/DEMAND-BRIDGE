@@ -18,7 +18,7 @@ export default async function AdminMatchingPage() {
       .limit(50),
     admin
       .from("purchase_requests")
-      .select("id, title, budget_max_ugx, created_at, categories(name), locations(name)")
+      .select("id, title, budget_max_ugx, created_at, categories:category_id(name), locations(name)")
       .eq("status", "no_available_suppliers")
       .order("created_at", { ascending: false })
       .limit(30),

@@ -11,7 +11,7 @@ export default async function OwnerConversionPage() {
     await Promise.all([
       admin
         .from("purchase_requests")
-        .select("id, status, budget_max_ugx, categories(name), locations(name)"),
+        .select("id, status, budget_max_ugx, categories:category_id(name), locations(name)"),
       admin.from("leads").select("id, status"),
       admin.from("quotations").select("id", { count: "exact", head: true }),
       admin
