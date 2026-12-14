@@ -155,7 +155,7 @@ export default function LoginPage() {
             </div>
 
             {error ? (
-              <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+              <div role="alert" className="animate-shake mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
                 {error}
               </div>
             ) : null}
@@ -236,7 +236,7 @@ export default function LoginPage() {
 
             <p className="mt-6 text-center text-sm text-[var(--text-secondary)]">
               New to DemandBridge?{" "}
-              <Link href="/register" className="font-medium text-[#14532D] hover:underline dark:text-emerald-400">
+              <Link href="/register" className="font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]">
                 Create an account
               </Link>
             </p>

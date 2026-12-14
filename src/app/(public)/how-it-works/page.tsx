@@ -26,7 +26,7 @@ export default function HowItWorksPage() {
             </ol>
             <Link
               href="/app/customer/requests/new"
-              className="inline-block rounded-md bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-600"
+              className="inline-block rounded-lg bg-[#356AE6] px-4 py-2 text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
             >
               Submit a Request
             </Link>

@@ -58,7 +58,7 @@ export default function RegisterPage() {
           </CardHeader>
           <CardContent>
             {success ? (
-              <div className="space-y-3 rounded-md border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+              <div className="space-y-3 rounded-lg border border-[#356AE6]/30 bg-[#356AE6]/10 p-4 text-sm text-[var(--text-primary)]">
                 <p className="font-semibold">Check your email to confirm your account</p>
                 <p>
                   We sent a confirmation link to <strong>{email}</strong>. Once confirmed, you will
@@ -97,7 +97,7 @@ export default function RegisterPage() {
                 </div>
 
                 {error ? (
-                  <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+                  <div role="alert" className="animate-shake mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
                     {error}
                   </div>
                 ) : null}
@@ -159,7 +159,7 @@ export default function RegisterPage() {
 
                 <p className="mt-6 text-center text-sm text-[var(--text-secondary)]">
                   Already have an account?{" "}
-                  <Link href="/login" className="font-medium text-[#14532D] hover:underline dark:text-emerald-400">
+                  <Link href="/login" className="font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]">
                     Sign in
                   </Link>
                 </p>

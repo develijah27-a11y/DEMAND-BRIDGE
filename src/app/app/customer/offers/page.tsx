@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -31,12 +31,12 @@ export default async function CustomerOffersPage() {
             const biz = q.businesses as { name?: string } | null;
             return (
               <Link key={q.id} href={`/app/customer/offers/${q.id}`} className="block">
-                <Card className="hover:border-emerald-700/40">
+                <Card className="hover:border-[#356AE6]/40">
                   <CardContent className="flex items-center justify-between p-5">
                     <div>
                       <p className="text-sm font-semibold text-[var(--text-primary)]">{q.title}</p>
                       <p className="text-xs text-[var(--text-muted)]">
-                        {biz?.name ?? "Merchant"} · Valid until {formatDate(q.valid_until)}
+                        {biz?.name ?? "Merchant"} Â· Valid until {formatDate(q.valid_until)}
                       </p>
                     </div>
                     <div className="text-right">

@@ -18,23 +18,28 @@ export default async function MerchantLayout({
     .is("read_at", null);
 
   const navItems: NavItem[] = [
-    { href: "/app/business", label: "Dashboard" },
-    { href: "/app/business/opportunities", label: "Opportunities" },
-    { href: "/app/business/leads", label: "Lead Pipeline" },
-    { href: "/app/business/quotations", label: "Quotations" },
-    { href: "/app/business/messages", label: "Messages" },
-    { href: "/app/business/profile", label: "Business Profile" },
-    { href: "/app/business/catalogue", label: "Catalogue & Capabilities" },
-    { href: "/app/business/locations", label: "Service Areas" },
-    { href: "/app/business/analytics", label: "Analytics" },
-    { href: "/app/business/billing", label: "Billing & Ledger" },
-    { href: "/app/business/subscription", label: "Subscription" },
-    { href: "/app/business/notifications", label: "Notifications", badgeCount: count ?? 0 },
-    { href: "/app/business/settings", label: "Settings" },
+    { href: "/app/business", label: "Overview", icon: "dashboard", mobilePrimary: true },
+    { href: "/app/business/opportunities", label: "Opportunities", shortLabel: "Opps", icon: "opportunities", mobilePrimary: true },
+    { href: "/app/business/quotations", label: "My Quotations", shortLabel: "Quotes", icon: "quotes", mobilePrimary: true },
+    { href: "/app/business/leads", label: "Lead Pipeline", shortLabel: "Pipeline", icon: "pipeline", mobilePrimary: true },
+    { href: "/app/business/messages", label: "Messages", icon: "messages" },
+    { href: "/app/business/profile", label: "Business Profile", icon: "business" },
+    { href: "/app/business/catalogue", label: "Catalogue & Capabilities", icon: "catalogue" },
+    { href: "/app/business/locations", label: "Service Areas", icon: "locations" },
+    { href: "/app/business/analytics", label: "Analytics", icon: "analytics" },
+    { href: "/app/business/billing", label: "Billing & Transactions", icon: "billing" },
+    { href: "/app/business/subscription", label: "Subscription", icon: "subscription" },
+    { href: "/app/business/notifications", label: "Notifications", icon: "bell", badgeCount: count ?? 0 },
+    { href: "/app/business/settings", label: "Settings", icon: "settings" },
   ];
 
   return (
-    <AppShell portalLabel="Merchant" userEmail={auth.email} navItems={navItems}>
+    <AppShell
+      portalLabel="Merchant"
+      userEmail={auth.email}
+      navItems={navItems}
+      primaryAction={{ href: "/app/business/opportunities", label: "Opportunities" }}
+    >
       {children}
     </AppShell>
   );

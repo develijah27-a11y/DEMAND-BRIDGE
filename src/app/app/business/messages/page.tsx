@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -39,13 +39,13 @@ export default async function MerchantMessagesPage() {
             const req = Array.isArray(c.purchase_requests) ? c.purchase_requests[0] : c.purchase_requests;
             return (
               <Link key={c.id} href={`/app/business/messages/${c.id}`} className="block">
-                <Card className="transition-colors hover:border-emerald-700/40">
+                <Card className="transition-colors hover:border-[#356AE6]/40">
                   <CardContent className="flex items-center justify-between p-4">
                     <p className="text-sm font-medium text-[var(--text-primary)]">
                       {(req as { title?: string } | null)?.title ?? "Customer Conversation"}
                     </p>
-                    <span className="text-xs text-emerald-700 dark:text-emerald-400">
-                      Open chat · {formatDate(c.last_message_at)}
+                    <span className="text-xs text-[#356AE6] dark:text-[#8FB0FF]">
+                      Open chat Â· {formatDate(c.last_message_at)}
                     </span>
                   </CardContent>
                 </Card>

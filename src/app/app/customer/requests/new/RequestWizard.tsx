@@ -161,7 +161,7 @@ export function RequestWizard({
       </CardHeader>
       <CardContent>
         {error ? (
-          <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+          <div role="alert" className="animate-shake mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
             {error}
           </div>
         ) : null}
@@ -184,7 +184,7 @@ export function RequestWizard({
                       type="button"
                       onClick={() => setRequestType(opt.id)}
                       className={`rounded-md border p-3 text-left transition-colors ${requestType === opt.id
-                        ? "border-[#14532D] bg-[#14532D]/5 dark:border-emerald-500 dark:bg-emerald-500/10"
+                        ? "border-[#356AE6] bg-[#356AE6]/5 dark:border-[#4B7FF0] dark:bg-emerald-500/10"
                         : "border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)]"
                         }`}
                     >
@@ -381,10 +381,10 @@ export function RequestWizard({
                     value={urgency}
                     onChange={(e) => setUrgency(e.target.value as RequestUrgency)}
                   >
-                    <option value="low">Low — Flexible</option>
+                    <option value="low">Low â€” Flexible</option>
                     <option value="normal">Normal</option>
-                    <option value="high">High — Needed soon</option>
-                    <option value="urgent">Urgent — Immediate</option>
+                    <option value="high">High â€” Needed soon</option>
+                    <option value="urgent">Urgent â€” Immediate</option>
                   </Select>
                 </div>
               </div>

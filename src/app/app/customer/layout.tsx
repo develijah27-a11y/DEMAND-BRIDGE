@@ -23,19 +23,23 @@ export default async function CustomerLayout({
   }
 
   const navItems: NavItem[] = [
-    { href: "/app/customer", label: "Dashboard" },
-    { href: "/app/customer/requests/new", label: "New Request" },
-    { href: "/app/customer/requests", label: "My Requests" },
-    { href: "/app/customer/offers", label: "Offers" },
-    { href: "/app/customer/messages", label: "Messages" },
-    { href: "/app/customer/notifications", label: "Notifications", badgeCount: unreadCount },
-    { href: "/app/customer/favourites", label: "Saved Businesses" },
-    { href: "/app/customer/profile", label: "Profile" },
-    { href: "/app/customer/settings", label: "Settings" },
+    { href: "/app/customer", label: "Overview", icon: "dashboard", mobilePrimary: true },
+    { href: "/app/customer/requests", label: "My Requests", shortLabel: "Requests", icon: "requests", mobilePrimary: true },
+    { href: "/app/customer/offers", label: "Quotations", shortLabel: "Offers", icon: "quotes", mobilePrimary: true },
+    { href: "/app/customer/messages", label: "Messages", icon: "messages" },
+    { href: "/app/customer/favourites", label: "Saved Businesses", shortLabel: "Saved", icon: "saved" },
+    { href: "/app/customer/notifications", label: "Notifications", shortLabel: "Alerts", icon: "bell", badgeCount: unreadCount, mobilePrimary: true },
+    { href: "/app/customer/profile", label: "Profile", icon: "user" },
+    { href: "/app/customer/settings", label: "Account Settings", icon: "settings" },
   ];
 
   return (
-    <AppShell portalLabel="Customer" userEmail={auth?.email} navItems={navItems}>
+    <AppShell
+      portalLabel="Customer"
+      userEmail={auth?.email}
+      navItems={navItems}
+      primaryAction={{ href: "/app/customer/requests/new", label: "Create Request" }}
+    >
       {children}
     </AppShell>
   );

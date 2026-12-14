@@ -1,4 +1,4 @@
-import { requireRole } from "@/modules/auth/session";
+﻿import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveLocations } from "@/modules/locations/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -72,7 +72,7 @@ export default async function MerchantLocationsPage() {
             </div>
             <button
               type="submit"
-              className="rounded-md bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-600"
+              className="rounded-md bg-[#356AE6] px-4 py-2 text-sm font-medium text-white dark:bg-[#4B7FF0]"
             >
               Save Service Areas
             </button>

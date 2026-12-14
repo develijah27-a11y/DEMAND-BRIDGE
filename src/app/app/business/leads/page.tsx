@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { DataTable } from "@/components/ui/DataTable";
 import { formatDate } from "@/lib/utils";
 
 export default async function MerchantLeadsPage() {
@@ -28,38 +27,81 @@ export default async function MerchantLeadsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Lead Pipeline</h1>
-      {list.length === 0 ? (
-        <EmptyState
-          title="No leads in pipeline"
-          description="Accepted opportunities move here so you can quote, contact, and track won/lost outcomes."
-        />
-      ) : (
-        <div className="space-y-3">
-          {list.map((l) => {
-            const req = l.purchase_requests as { title?: string; urgency?: string } | null;
-            return (
-              <Link key={l.id} href={`/app/business/leads/${l.id}`} className="block">
-                <Card className="hover:border-emerald-700/40">
-                  <CardContent className="flex items-center justify-between p-4">
-                    <div>
-                      <p className="text-sm font-semibold text-[var(--text-primary)]">
-                        {req?.title ?? "Lead"}
-                      </p>
-                      <p className="text-xs text-[var(--text-muted)]">
-                        Created {formatDate(l.created_at)} · Urgency: {req?.urgency ?? "normal"}
-                      </p>
-                    </div>
-                    <Badge tone={l.status === "won" ? "success" : l.status === "lost" ? "danger" : "neutral"}>
-                      {l.status}
-                    </Badge>
-                  </CardContent>
-                </Card>
-              </Link>
-            );
-          })}
-        </div>
-      )}
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+          Lead Pipeline
+        </h1>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Manage accepted opportunities from initial review through quotation and sale outcome.
+        </p>
+      </div>
+
+      <DataTable
+        caption="Merchant lead pipeline"
+        rows={list}
+        rowKey={(l) => l.id}
+        emptyTitle="No leads in pipeline"
+        emptyDescription="Accepted opportunities move here so you can quote, contact, and track won/lost outcomes."
+        columns={[
+          {
+            key: "title",
+            header: "Opportunity",
+            render: (l) => {
+              const req = Array.isArray(l.purchase_requests)
+                ? l.purchase_requests[0]
+                : l.purchase_requests;
+              return (
+                <Link
+                  href={`/app/business/leads/${l.id}`}
+                  className="font-medium text-[var(--text-primary)] hover:text-[#356AE6] dark:hover:text-[#8FB0FF]"
+                >
+                  {(req as { title?: string } | null)?.title ?? "Lead"}
+                </Link>
+              );
+            },
+          },
+          {
+            key: "urgency",
+            header: "Urgency",
+            render: (l) => {
+              const req = Array.isArray(l.purchase_requests)
+                ? l.purchase_requests[0]
+                : l.purchase_requests;
+              const urg = (req as { urgency?: string } | null)?.urgency ?? "normal";
+              return (
+                <Badge tone={urg === "urgent" || urg === "high" ? "warning" : "neutral"}>
+                  {urg}
+                </Badge>
+              );
+            },
+          },
+          {
+            key: "created",
+            header: "Received",
+            render: (l) => (
+              <span className="text-xs text-[var(--text-muted)]">{formatDate(l.created_at)}</span>
+            ),
+          },
+          {
+            key: "status",
+            header: "Stage",
+            align: "right",
+            render: (l) => (
+              <Badge
+                tone={
+                  l.status === "won"
+                    ? "success"
+                    : l.status === "lost" || l.status === "declined"
+                      ? "danger"
+                      : "info"
+                }
+              >
+                {l.status.replace(/_/g, " ")}
+              </Badge>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

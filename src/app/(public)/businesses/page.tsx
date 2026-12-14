@@ -74,7 +74,7 @@ export default async function BusinessesPage({
         </div>
         <Link
           href="/app/customer/requests/new"
-          className="inline-flex h-10 items-center rounded-md bg-[#14532D] px-4 text-sm font-medium text-white dark:bg-emerald-600"
+          className="inline-flex h-10 items-center rounded-lg bg-[#356AE6] px-4 text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
         >
           Submit a Request
         </Link>
@@ -110,7 +110,7 @@ export default async function BusinessesPage({
         </select>
         <button
           type="submit"
-          className="h-10 rounded-md bg-[#14532D] px-4 text-sm font-medium text-white dark:bg-emerald-600"
+          className="h-10 rounded-lg bg-[#356AE6] px-4 text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
         >
           Filter Directory
         </button>
@@ -124,7 +124,7 @@ export default async function BusinessesPage({
             <div className="flex flex-wrap justify-center gap-3">
               <Link
                 href="/app/customer/requests/new"
-                className="rounded-md bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-600"
+                className="rounded-lg bg-[#356AE6] px-4 py-2 text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
               >
                 Submit a Request
               </Link>
@@ -149,7 +149,7 @@ export default async function BusinessesPage({
 
             return (
               <Link key={biz.id} href={`/businesses/${biz.slug}`}>
-                <Card className="h-full transition-colors hover:border-emerald-700/50">
+                <Card className="h-full transition-colors hover:border-[#356AE6]/50">
                   <CardContent className="space-y-3 p-5">
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="text-base font-semibold text-[var(--text-primary)]">{biz.name}</h2>

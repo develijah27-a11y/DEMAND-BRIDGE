@@ -3,70 +3,189 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, LogOut } from "lucide-react";
+import {
+  LayoutDashboard,
+  PlusCircle,
+  FileText,
+  FileCheck2,
+  MessageSquare,
+  Bell,
+  Bookmark,
+  User,
+  Settings,
+  Briefcase,
+  Target,
+  GitBranch,
+  Package,
+  MapPin,
+  BarChart3,
+  Receipt,
+  CreditCard,
+  ShieldCheck,
+  Users,
+  Building2,
+  Layers,
+  AlertTriangle,
+  Activity,
+  Lock,
+  TrendingUp,
+  PanelLeftClose,
+  PanelLeftOpen,
+  LogOut,
+  MoreHorizontal,
+  X,
+} from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { cn } from "@/lib/utils";
+
+const ICON_MAP = {
+  dashboard: LayoutDashboard,
+  plus: PlusCircle,
+  requests: FileText,
+  quotes: FileCheck2,
+  messages: MessageSquare,
+  bell: Bell,
+  saved: Bookmark,
+  user: User,
+  settings: Settings,
+  business: Briefcase,
+  opportunities: Target,
+  pipeline: GitBranch,
+  catalogue: Package,
+  locations: MapPin,
+  analytics: BarChart3,
+  billing: Receipt,
+  subscription: CreditCard,
+  verification: ShieldCheck,
+  users: Users,
+  building: Building2,
+  categories: Layers,
+  complaints: AlertTriangle,
+  activity: Activity,
+  audit: Lock,
+  trending: TrendingUp,
+} as const;
+
+export type NavIconKey = keyof typeof ICON_MAP;
 
 export interface NavItem {
   href: string;
   label: string;
+  shortLabel?: string;
+  icon?: NavIconKey;
   badgeCount?: number;
+  mobilePrimary?: boolean;
 }
+
+const FULLSCREEN_PATHS = ["/app/customer/requests/new"];
 
 export function AppShell({
   portalLabel,
   userEmail,
   navItems,
+  primaryAction,
   children,
 }: {
   portalLabel: string;
   userEmail?: string | null;
   navItems: NavItem[];
+  primaryAction?: { href: string; label: string };
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  const isFullscreenFlow = FULLSCREEN_PATHS.some((p) => pathname.startsWith(p));
+  const mobilePrimaryItems = navItems.filter((i) => i.mobilePrimary).slice(0, 4);
+  const mobileFallbackItems =
+    mobilePrimaryItems.length > 0 ? mobilePrimaryItems : navItems.slice(0, 4);
+
+  const isItemActive = (href: string) =>
+    pathname === href ||
+    (href !== "/app/customer" &&
+      href !== "/app/business" &&
+      href !== "/admin" &&
+      href !== "/owner" &&
+      pathname.startsWith(href));
 
   return (
     <div className="flex min-h-screen bg-[var(--bg-page)]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-surface)] lg:flex">
-        <div className="flex h-16 items-center justify-between border-b border-[var(--border-subtle)] px-5">
-          <Link href="/" className="flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#14532D] text-xs font-bold text-white dark:bg-emerald-600">
+      {/* Collapsible Midnight Desktop Sidebar */}
+      <aside
+        className={cn(
+          "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-[#1F2937] bg-[#111827] text-[#F4F6FA] transition-[width] duration-250 lg:flex",
+          collapsed ? "w-[74px]" : "w-64"
+        )}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
+          <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#356AE6] text-xs font-bold text-white">
               DB
             </span>
-            <span className="text-sm font-semibold text-[var(--text-primary)]">DemandBridge</span>
+            {!collapsed ? (
+              <div className="min-w-0">
+                <span className="block truncate text-sm font-semibold tracking-tight text-white">
+                  DemandBridge
+                </span>
+                <span className="block text-[10px] font-medium uppercase tracking-wider text-[#A9B9D4]">
+                  {portalLabel}
+                </span>
+              </div>
+            ) : null}
           </Link>
-          <span className="rounded bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
-            {portalLabel}
-          </span>
+          <button
+            type="button"
+            onClick={() => setCollapsed((v) => !v)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#A9B9D4] transition-colors hover:bg-white/10 hover:text-white"
+          >
+            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+          </button>
         </div>
+
+        {primaryAction && !collapsed ? (
+          <div className="px-3 pt-4">
+            <Link
+              href={primaryAction.href}
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#356AE6] px-3 text-xs font-medium text-white transition-colors hover:bg-[#2656C9]"
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              {primaryAction.label}
+            </Link>
+          </div>
+        ) : null}
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
           {navItems.map((item) => {
-            const active =
-              pathname === item.href ||
-              (item.href !== "/app/customer" &&
-                item.href !== "/app/business" &&
-                item.href !== "/admin" &&
-                item.href !== "/owner" &&
-                pathname.startsWith(item.href));
+            const active = isItemActive(item.href);
+            const Icon = item.icon ? ICON_MAP[item.icon] : LayoutDashboard;
 
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                title={collapsed ? item.label : undefined}
                 className={cn(
-                  "flex items-center justify-between rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150",
                   active
-                    ? "bg-[#14532D]/10 text-[#14532D] dark:bg-emerald-500/15 dark:text-emerald-300"
-                    : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                    ? "bg-[#356AE6] text-white shadow-xs"
+                    : "text-[#A9B9D4] hover:bg-white/8 hover:text-white",
+                  collapsed && "justify-center px-2"
                 )}
               >
-                <span>{item.label}</span>
-                {item.badgeCount && item.badgeCount > 0 ? (
-                  <span className="rounded-full bg-[#14532D] px-2 py-0.5 text-[10px] font-semibold text-white dark:bg-emerald-600">
+                <span className="flex items-center gap-2.5 truncate">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                </span>
+                {!collapsed && item.badgeCount && item.badgeCount > 0 ? (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums",
+                      active ? "bg-white/20 text-white" : "bg-[#356AE6] text-white"
+                    )}
+                  >
                     {item.badgeCount}
                   </span>
                 ) : null}
@@ -75,84 +194,176 @@ export function AppShell({
           })}
         </nav>
 
-        <div className="border-t border-[var(--border-subtle)] p-4">
-          {userEmail ? (
-            <p className="mb-2 truncate text-xs text-[var(--text-muted)]">{userEmail}</p>
+        <div className="border-t border-white/10 p-3">
+          {!collapsed && userEmail ? (
+            <p className="mb-2 truncate px-2 text-xs text-[#A9B9D4]">{userEmail}</p>
           ) : null}
           <form action="/api/auth/signout" method="post">
             <button
               type="submit"
-              className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+              title={collapsed ? "Sign out" : undefined}
+              className={cn(
+                "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-[#A9B9D4] transition-colors hover:bg-white/8 hover:text-white",
+                collapsed && "justify-center px-2"
+              )}
             >
-              <LogOut className="h-4 w-4" />
-              Sign out
+              <LogOut className="h-4 w-4 shrink-0" />
+              {!collapsed ? <span>Sign out</span> : null}
             </button>
           </form>
         </div>
       </aside>
 
       {/* Main Column */}
-      <div className="flex flex-1 flex-col">
-        <header className="flex h-16 items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 sm:px-6">
-          <div className="flex items-center gap-3 lg:hidden">
-            <button
-              type="button"
-              onClick={() => setMobileOpen((v) => !v)}
-              aria-label="Toggle portal menu"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-[var(--border-subtle)]"
-            >
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-            <span className="text-sm font-semibold text-[var(--text-primary)]">
-              DemandBridge · {portalLabel}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Liquid Glass Sticky Top Header */}
+        <header className="liquid-glass sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 sm:px-6">
+          <div className="flex items-center gap-2.5 lg:hidden">
+            <Link href="/" className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#356AE6] text-xs font-bold text-white">
+                DB
+              </span>
+              <span className="text-sm font-semibold text-[var(--text-primary)]">
+                DemandBridge
+              </span>
+            </Link>
+            <span className="rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+              {portalLabel}
             </span>
           </div>
-          <div className="hidden lg:block" />
-          <div className="flex items-center gap-3">
+          <div className="hidden text-xs font-medium text-[var(--text-muted)] lg:block">
+            {portalLabel} Workspace
+          </div>
+          <div className="flex items-center gap-2.5">
+            {primaryAction ? (
+              <Link
+                href={primaryAction.href}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#356AE6] px-3 text-xs font-medium text-white hover:bg-[#2656C9] lg:hidden"
+              >
+                <PlusCircle className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{primaryAction.label}</span>
+                <span className="sm:hidden">New</span>
+              </Link>
+            ) : null}
             <ThemeToggle />
           </div>
         </header>
 
-        {mobileOpen ? (
-          <nav className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 lg:hidden">
+        <main className={cn("flex-1 p-4 sm:p-6 lg:p-8", !isFullscreenFlow && "pb-24 lg:pb-8")}>
+          {children}
+        </main>
+      </div>
+
+      {/* Mobile Liquid-Glass More Drawer */}
+      {moreOpen && !isFullscreenFlow ? (
+        <div
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs lg:hidden"
+          onClick={() => setMoreOpen(false)}
+        >
+          <div
+            className="liquid-glass animate-morph fixed inset-x-3 bottom-20 max-h-[70vh] overflow-y-auto rounded-2xl border bg-[var(--bg-popover)] p-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                {portalLabel} Menu
+              </span>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                aria-label="Close menu"
+                className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
             <div className="grid grid-cols-2 gap-1.5">
-              {navItems.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setMobileOpen(false)}
-                  className={cn(
-                    "rounded-md px-3 py-2 text-sm font-medium",
-                    pathname === item.href
-                      ? "bg-[#14532D]/10 text-[#14532D] dark:bg-emerald-500/15 dark:text-emerald-300"
-                      : "text-[var(--text-secondary)]"
-                  )}
-                >
-                  {item.label}
-                </Link>
-              ))}
+              {navItems.map((item) => {
+                const active = isItemActive(item.href);
+                const Icon = item.icon ? ICON_MAP[item.icon] : LayoutDashboard;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMoreOpen(false)}
+                    className={cn(
+                      "flex items-center justify-between rounded-lg px-3 py-2.5 text-xs font-medium",
+                      active
+                        ? "bg-[#356AE6] text-white"
+                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
+                    )}
+                  >
+                    <span className="flex items-center gap-2 truncate">
+                      <Icon className="h-3.5 w-3.5 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                    {item.badgeCount && item.badgeCount > 0 ? (
+                      <span className="rounded-full bg-white/20 px-1.5 text-[10px] font-semibold">
+                        {item.badgeCount}
+                      </span>
+                    ) : null}
+                  </Link>
+                );
+              })}
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-[var(--border-subtle)] pt-3">
-              {userEmail ? (
-                <span className="truncate pr-3 text-xs text-[var(--text-muted)]">{userEmail}</span>
-              ) : (
-                <span />
-              )}
+              <span className="truncate pr-3 text-xs text-[var(--text-muted)]">
+                {userEmail || portalLabel}
+              </span>
               <form action="/api/auth/signout" method="post">
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Sign out
                 </button>
               </form>
             </div>
-          </nav>
-        ) : null}
+          </div>
+        </div>
+      ) : null}
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
-      </div>
+      {/* Floating Liquid-Glass Mobile Bottom Navigation */}
+      {!isFullscreenFlow ? (
+        <nav
+          aria-label="Mobile navigation"
+          className="liquid-glass fixed inset-x-3 bottom-3 z-40 flex items-center justify-around rounded-2xl border px-1.5 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] lg:hidden"
+        >
+          {mobileFallbackItems.map((item) => {
+            const active = isItemActive(item.href);
+            const Icon = item.icon ? ICON_MAP[item.icon] : LayoutDashboard;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors duration-150",
+                  active
+                    ? "bg-[#356AE6]/12 text-[#356AE6] dark:bg-[#4B7FF0]/20 dark:text-[#8FB0FF]"
+                    : "text-[var(--text-secondary)]"
+                )}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{item.shortLabel || item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMoreOpen((v) => !v)}
+            className={cn(
+              "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors duration-150",
+              moreOpen
+                ? "bg-[#356AE6]/12 text-[#356AE6] dark:bg-[#4B7FF0]/20 dark:text-[#8FB0FF]"
+                : "text-[var(--text-secondary)]"
+            )}
+          >
+            <MoreHorizontal className="h-4 w-4 shrink-0" />
+            <span>More</span>
+          </button>
+        </nav>
+      ) : null}
     </div>
   );
 }

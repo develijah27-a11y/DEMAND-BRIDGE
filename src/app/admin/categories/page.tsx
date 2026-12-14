@@ -1,4 +1,4 @@
-import { requireRole } from "@/modules/auth/session";
+﻿import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -58,7 +58,7 @@ export default async function AdminCategoriesPage() {
             />
             <button
               type="submit"
-              className="h-9 rounded bg-[#14532D] px-3 text-xs font-medium text-white dark:bg-emerald-600"
+              className="h-9 rounded bg-[#356AE6] px-3 text-xs font-medium text-white dark:bg-[#4B7FF0]"
             >
               Save Category
             </button>
@@ -73,7 +73,7 @@ export default async function AdminCategoriesPage() {
               <div>
                 <p className="text-sm font-semibold text-[var(--text-primary)]">{cat.name}</p>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Slug: {cat.slug} · Lead Price: {formatUGX(cat.lead_price_ugx)}
+                  Slug: {cat.slug} Â· Lead Price: {formatUGX(cat.lead_price_ugx)}
                 </p>
               </div>
               <Badge tone={cat.is_active ? "success" : "neutral"}>

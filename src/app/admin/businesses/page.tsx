@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -25,11 +25,11 @@ export default async function AdminBusinessesPage() {
         <div className="space-y-2">
           {list.map((b) => (
             <Link key={b.id} href={`/admin/businesses/${b.id}`} className="block">
-              <Card className="hover:border-emerald-700/40">
+              <Card className="hover:border-[#356AE6]/40">
                 <CardContent className="flex items-center justify-between p-4">
                   <div>
                     <p className="text-sm font-semibold text-[var(--text-primary)]">{b.name}</p>
-                    <p className="text-xs text-[var(--text-muted)]">{b.business_email} · {b.primary_phone}</p>
+                    <p className="text-xs text-[var(--text-muted)]">{b.business_email} Â· {b.primary_phone}</p>
                   </div>
                   <div className="flex gap-2">
                     <Badge tone={b.verification_status === "verified" ? "success" : "warning"}>

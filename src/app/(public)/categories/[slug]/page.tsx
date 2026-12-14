@@ -29,7 +29,7 @@ export default async function CategoryDetailPage({
       <div className="mt-6">
         <Link
           href={`/app/customer/requests/new?category=${category.slug}`}
-          className="inline-flex h-10 items-center rounded-md bg-[#14532D] px-5 text-sm font-medium text-white dark:bg-emerald-600"
+          className="inline-flex h-10 items-center rounded-lg bg-[#356AE6] px-5 text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
         >
           Request in {category.name}
         </Link>

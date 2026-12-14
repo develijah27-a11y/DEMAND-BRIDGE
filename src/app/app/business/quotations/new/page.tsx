@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { QuotationBuilder } from "./QuotationBuilder";
@@ -21,7 +21,7 @@ export default async function NewQuotationPage({
           action={
             <Link
               href="/app/business/leads"
-              className="rounded-md bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-600"
+              className="rounded-md bg-[#356AE6] px-4 py-2 text-sm font-medium text-white dark:bg-[#4B7FF0]"
             >
               Go to Lead Pipeline
             </Link>

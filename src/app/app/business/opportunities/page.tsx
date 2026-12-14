@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent } from "@/components/ui/Card";
@@ -51,7 +51,7 @@ export default async function MerchantOpportunitiesPage() {
 
             return (
               <Link key={opp.id} href={`/app/business/opportunities/${opp.id}`} className="block">
-                <Card className="hover:border-emerald-700/40">
+                <Card className="hover:border-[#356AE6]/40">
                   <CardContent className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
                     <div>
                       <div className="flex items-center gap-2">
@@ -67,12 +67,12 @@ export default async function MerchantOpportunitiesPage() {
                         {req?.description}
                       </p>
                       <p className="mt-1 text-xs text-[var(--text-muted)]">
-                        Budget: {formatUGX(req?.budget_max_ugx)} · Deadline:{" "}
+                        Budget: {formatUGX(req?.budget_max_ugx)} Â· Deadline:{" "}
                         {formatDate(req?.deadline_date)}
                       </p>
                     </div>
-                    <span className="text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                      Review →
+                    <span className="text-xs font-medium text-[#356AE6] dark:text-[#8FB0FF]">
+                      Review â†’
                     </span>
                   </CardContent>
                 </Card>

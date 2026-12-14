@@ -156,7 +156,7 @@ export default async function CustomerRequestDetailPage({
                 />
                 <button
                   type="submit"
-                  className="ml-0 rounded bg-[#14532D] px-3 py-1.5 text-xs font-medium text-white sm:ml-2 dark:bg-emerald-600"
+                  className="ml-0 rounded bg-[#356AE6] px-3 py-1.5 text-xs font-medium text-white sm:ml-2 dark:bg-[#4B7FF0]"
                 >
                   Save Changes
                 </button>
@@ -168,7 +168,7 @@ export default async function CustomerRequestDetailPage({
 
       {/* Outcome Confirmation Banner */}
       {outcome && outcome.status === "pending" ? (
-        <Card className="border-emerald-700/40">
+        <Card className="border-[#356AE6]/40">
           <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
             <div>
               <h2 className="text-sm font-semibold text-[var(--text-primary)]">
@@ -187,7 +187,7 @@ export default async function CustomerRequestDetailPage({
               >
                 <button
                   type="submit"
-                  className="rounded-md bg-[#14532D] px-3 py-1.5 text-xs font-medium text-white dark:bg-emerald-600"
+                  className="rounded-md bg-[#356AE6] px-3 py-1.5 text-xs font-medium text-white dark:bg-[#4B7FF0]"
                 >
                   Confirm Purchase Completed
                 </button>
@@ -245,7 +245,7 @@ export default async function CustomerRequestDetailPage({
                         return (
                           <tr
                             key={`cmp-${q.id}`}
-                            className={q.status === "selected" ? "bg-emerald-50/40 dark:bg-emerald-950/20" : ""}
+                            className={q.status === "selected" ? "bg-[#356AE6]/5 dark:bg-[#4B7FF0]/10" : ""}
                           >
                             <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
                               {(biz as { name?: string } | null)?.name ?? "Merchant"}
@@ -289,7 +289,7 @@ export default async function CustomerRequestDetailPage({
                   }>) ?? [];
 
                 return (
-                  <Card key={q.id} className={q.status === "selected" ? "border-emerald-700" : ""}>
+                  <Card key={q.id} className={q.status === "selected" ? "border-[#356AE6]" : ""}>
                     <CardHeader className="flex flex-row items-start justify-between">
                       <div>
                         <div className="flex items-center gap-2">
@@ -354,7 +354,7 @@ export default async function CustomerRequestDetailPage({
                         >
                           <button
                             type="submit"
-                            className="mt-2 w-full rounded-md bg-[#14532D] py-2 text-xs font-medium text-white hover:bg-[#0F3F22] dark:bg-emerald-600"
+                            className="mt-2 w-full rounded-md bg-[#356AE6] py-2 text-xs font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
                           >
                             Select This Business
                           </button>

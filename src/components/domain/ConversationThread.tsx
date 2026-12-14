@@ -71,14 +71,14 @@ export function ConversationThread({
                   <div
                     className={`max-w-[80%] rounded-lg px-3.5 py-2.5 text-sm ${
                       mine
-                        ? "bg-[#14532D] text-white dark:bg-emerald-700"
+                        ? "bg-[#356AE6] text-white dark:bg-[#356AE6]"
                         : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
                     }`}
                   >
                     <p className="whitespace-pre-wrap">{m.body}</p>
                     <p
                       className={`mt-1 text-[10px] ${
-                        mine ? "text-emerald-100/80" : "text-[var(--text-muted)]"
+                        mine ? "text-blue-100/80" : "text-[var(--text-muted)]"
                       }`}
                     >
                       {formatDate(m.created_at)}
@@ -91,7 +91,7 @@ export function ConversationThread({
         </div>
 
         {error ? (
-          <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+          <p role="alert" className="animate-shake text-xs text-red-600 dark:text-red-400">{error}</p>
         ) : null}
 
         <form onSubmit={handleSend} className="space-y-3">

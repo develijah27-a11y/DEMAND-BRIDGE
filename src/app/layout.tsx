@@ -15,8 +15,22 @@ export const metadata: Metadata = {
     template: "%s | DemandBridge",
   },
   description:
-    "Uganda's customer acquisition and business matching network connecting verified buyers with capable businesses.",
+    "Uganda's B2B demand-generation and business matching marketplace connecting verified buyers with capable businesses.",
 };
+
+const themeInitScript = `
+(function() {
+  try {
+    var stored = localStorage.getItem('demandbridge-theme');
+    var theme = stored === 'dark' || stored === 'light'
+      ? stored
+      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    var meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.setAttribute('content', stored === 'dark' || stored === 'light' ? stored : 'light dark');
+  } catch (e) {}
+})();
+`;
 
 export default function RootLayout({
   children,
@@ -25,7 +39,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={inter.variable} suppressHydrationWarning>
-      <body className="font-sans antialiased selection:bg-emerald-700/20">
+      <head>
+        <meta name="color-scheme" content="light dark" />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="font-sans antialiased selection:bg-[#356AE6]/20">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

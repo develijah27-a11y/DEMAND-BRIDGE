@@ -91,7 +91,7 @@ export default async function MerchantLeadDetailPage({
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href={`/app/business/quotations/new?leadId=${lead.id}`}
-              className="rounded-md bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-600"
+              className="rounded-md bg-[#356AE6] px-4 py-2 text-sm font-medium text-white dark:bg-[#4B7FF0]"
             >
               Build / Submit Quotation
             </Link>

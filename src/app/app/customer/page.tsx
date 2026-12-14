@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Plus, FileText, MessageSquare, CheckCircle } from "lucide-react";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -46,7 +46,7 @@ export default async function CustomerDashboardPage() {
         </div>
         <Link
           href="/app/customer/requests/new"
-          className="inline-flex h-10 items-center gap-2 rounded-md bg-[#14532D] px-4 text-sm font-medium text-white hover:bg-[#0F3F22] dark:bg-emerald-600"
+          className="inline-flex h-10 items-center gap-2 rounded-md bg-[#356AE6] px-4 text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
         >
           <Plus className="h-4 w-4" />
           New Request
@@ -63,7 +63,7 @@ export default async function CustomerDashboardPage() {
                 {activeCount}
               </p>
             </div>
-            <FileText className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
+            <FileText className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
           </CardContent>
         </Card>
         <Card>
@@ -74,7 +74,7 @@ export default async function CustomerDashboardPage() {
                 {offersCount ?? 0}
               </p>
             </div>
-            <MessageSquare className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
+            <MessageSquare className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
           </CardContent>
         </Card>
         <Card>
@@ -85,7 +85,7 @@ export default async function CustomerDashboardPage() {
                 {list.length}
               </p>
             </div>
-            <CheckCircle className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
+            <CheckCircle className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
           </CardContent>
         </Card>
       </div>
@@ -94,7 +94,7 @@ export default async function CustomerDashboardPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Recent Requests</CardTitle>
-          <Link href="/app/customer/requests" className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+          <Link href="/app/customer/requests" className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]">
             View all
           </Link>
         </CardHeader>
@@ -106,7 +106,7 @@ export default async function CustomerDashboardPage() {
               action={
                 <Link
                   href="/app/customer/requests/new"
-                  className="rounded-md bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-600"
+                  className="rounded-md bg-[#356AE6] px-4 py-2 text-sm font-medium text-white dark:bg-[#4B7FF0]"
                 >
                   Create Your First Request
                 </Link>
@@ -123,7 +123,7 @@ export default async function CustomerDashboardPage() {
                   <div>
                     <p className="text-sm font-medium text-[var(--text-primary)]">{req.title}</p>
                     <p className="text-xs text-[var(--text-muted)]">
-                      {req.request_type.toUpperCase()} · {formatDate(req.created_at)}
+                      {req.request_type.toUpperCase()} Â· {formatDate(req.created_at)}
                     </p>
                   </div>
                   <Badge tone={req.status === "offers_received" ? "success" : "neutral"}>
@@ -147,7 +147,7 @@ export default async function CustomerDashboardPage() {
               <Link
                 key={cat.id}
                 href={`/app/customer/requests/new?category=${cat.slug}`}
-                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:border-emerald-700/40 hover:text-[var(--text-primary)]"
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:border-[#356AE6]/40 hover:text-[var(--text-primary)]"
               >
                 {cat.name}
               </Link>

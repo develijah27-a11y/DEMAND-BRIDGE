@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -29,7 +29,7 @@ export default async function MerchantDashboardPage() {
           action={
             <Link
               href="/app/business/profile"
-              className="rounded-md bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-600"
+              className="rounded-md bg-[#356AE6] px-4 py-2 text-sm font-medium text-white dark:bg-[#4B7FF0]"
             >
               Create Business Profile
             </Link>
@@ -72,7 +72,7 @@ export default async function MerchantDashboardPage() {
         </div>
         <Link
           href="/app/business/opportunities"
-          className="rounded-md bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-600"
+          className="rounded-md bg-[#356AE6] px-4 py-2 text-sm font-medium text-white dark:bg-[#4B7FF0]"
         >
           View Opportunities ({newOpps})
         </Link>
@@ -100,8 +100,8 @@ export default async function MerchantDashboardPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Recent Leads</CardTitle>
-          <Link href="/app/business/leads" className="text-xs font-medium text-emerald-700 hover:underline dark:text-emerald-400">
-            Open pipeline →
+          <Link href="/app/business/leads" className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]">
+            Open pipeline â†’
           </Link>
         </CardHeader>
         <CardContent>

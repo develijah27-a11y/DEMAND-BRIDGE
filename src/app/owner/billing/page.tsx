@@ -1,4 +1,4 @@
-import { requireRole } from "@/modules/auth/session";
+﻿import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -32,9 +32,9 @@ export default async function OwnerBillingPage() {
               <Card key={p.id}>
                 <CardContent className="flex items-center justify-between p-4">
                   <div>
-                    <p className="text-sm font-semibold">{biz?.name} · {formatUGX(p.amount_ugx)}</p>
+                    <p className="text-sm font-semibold">{biz?.name} Â· {formatUGX(p.amount_ugx)}</p>
                     <p className="text-xs text-[var(--text-muted)]">
-                      {p.provider} · Ref: {p.provider_reference}
+                      {p.provider} Â· Ref: {p.provider_reference}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
@@ -48,7 +48,7 @@ export default async function OwnerBillingPage() {
                       >
                         <button
                           type="submit"
-                          className="rounded bg-[#14532D] px-2.5 py-1 text-xs font-medium text-white dark:bg-emerald-600"
+                          className="rounded bg-[#356AE6] px-2.5 py-1 text-xs font-medium text-white dark:bg-[#4B7FF0]"
                         >
                           Verify
                         </button>

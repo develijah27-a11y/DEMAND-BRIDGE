@@ -1,4 +1,4 @@
-import { requireRole } from "@/modules/auth/session";
+﻿import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -47,9 +47,9 @@ export default async function MerchantBillingPage() {
                   <div>
                     <p className="text-sm font-medium text-[var(--text-primary)]">{rec.description}</p>
                     <p className="text-xs text-[var(--text-muted)]">
-                      {rec.charge_type.replace(/_/g, " ")} · {formatDate(rec.created_at)}
+                      {rec.charge_type.replace(/_/g, " ")} Â· {formatDate(rec.created_at)}
                       {rec.dispute_status && rec.dispute_status !== "none"
-                        ? ` · Dispute: ${rec.dispute_status}`
+                        ? ` Â· Dispute: ${rec.dispute_status}`
                         : ""}
                     </p>
                   </div>
@@ -93,7 +93,7 @@ export default async function MerchantBillingPage() {
                         />
                         <button
                           type="submit"
-                          className="h-8 rounded bg-[#14532D] px-2.5 text-xs font-medium text-white dark:bg-emerald-600"
+                          className="h-8 rounded bg-[#356AE6] px-2.5 text-xs font-medium text-white dark:bg-[#4B7FF0]"
                         >
                           Submit
                         </button>

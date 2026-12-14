@@ -4,12 +4,18 @@ import { cn } from "@/lib/utils";
 export type BadgeTone = "neutral" | "success" | "warning" | "danger" | "gold" | "info";
 
 const TONES: Record<BadgeTone, string> = {
-  neutral: "bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-subtle)]",
-  success: "bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800",
-  warning: "bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800",
-  danger: "bg-red-50 text-red-800 border-red-200 dark:bg-red-950/50 dark:text-red-300 dark:border-red-800",
-  gold: "bg-[#B48A3E]/10 text-[#8A6623] border-[#B48A3E]/30 dark:text-[#D4A853] dark:border-[#D4A853]/30",
-  info: "bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800",
+  neutral:
+    "bg-[var(--bg-subtle)] text-[var(--text-secondary)] border-[var(--border-subtle)]",
+  success:
+    "bg-emerald-500/10 text-emerald-700 border-emerald-500/25 dark:text-emerald-300 dark:border-emerald-500/30",
+  warning:
+    "bg-[#D99A45]/12 text-[#9A661D] border-[#D99A45]/30 dark:text-[#E2A754] dark:border-[#E2A754]/30",
+  danger:
+    "bg-red-500/10 text-red-700 border-red-500/25 dark:text-red-300 dark:border-red-500/30",
+  gold:
+    "bg-[#D99A45]/12 text-[#9A661D] border-[#D99A45]/30 dark:text-[#E2A754] dark:border-[#E2A754]/30",
+  info:
+    "bg-[#356AE6]/10 text-[#2656C9] border-[#356AE6]/25 dark:text-[#8FB0FF] dark:border-[#4B7FF0]/30",
 };
 
 export function Badge({

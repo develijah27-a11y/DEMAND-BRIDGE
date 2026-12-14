@@ -1,4 +1,4 @@
-import { requireRole } from "@/modules/auth/session";
+﻿import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -39,7 +39,7 @@ export default async function AdminVerificationPage() {
                     <Badge tone="warning">{biz.verification_status}</Badge>
                   </div>
                   <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                    {biz.business_email} · {biz.primary_phone} · {biz.physical_address}
+                    {biz.business_email} Â· {biz.primary_phone} Â· {biz.physical_address}
                   </p>
                 </div>
                 <div className="flex gap-2">
@@ -51,7 +51,7 @@ export default async function AdminVerificationPage() {
                   >
                     <button
                       type="submit"
-                      className="rounded-md bg-[#14532D] px-3 py-1.5 text-xs font-medium text-white dark:bg-emerald-600"
+                      className="rounded-md bg-[#356AE6] px-3 py-1.5 text-xs font-medium text-white dark:bg-[#4B7FF0]"
                     >
                       Approve &amp; Activate
                     </button>

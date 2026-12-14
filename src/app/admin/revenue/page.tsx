@@ -1,4 +1,4 @@
-import { requireRole } from "@/modules/auth/session";
+﻿import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -47,7 +47,7 @@ export default async function AdminRevenuePage() {
                   >
                     <div>
                       <p className="text-sm font-semibold text-[var(--text-primary)]">
-                        {(biz as { name?: string } | null)?.name ?? "Merchant"} · {formatUGX(d.amount_ugx)}
+                        {(biz as { name?: string } | null)?.name ?? "Merchant"} Â· {formatUGX(d.amount_ugx)}
                       </p>
                       <p className="text-xs text-[var(--text-secondary)]">Reason: {d.dispute_reason}</p>
                     </div>
@@ -63,7 +63,7 @@ export default async function AdminRevenuePage() {
                       >
                         <button
                           type="submit"
-                          className="rounded bg-[#14532D] px-3 py-1.5 text-xs font-medium text-white dark:bg-emerald-600"
+                          className="rounded bg-[#356AE6] px-3 py-1.5 text-xs font-medium text-white dark:bg-[#4B7FF0]"
                         >
                           Approve Refund
                         </button>
@@ -108,10 +108,10 @@ export default async function AdminRevenuePage() {
                 <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
                   <div>
                     <p className="text-sm font-semibold text-[var(--text-primary)]">
-                      {(biz as { name?: string } | null)?.name ?? "Merchant"} · {formatUGX(p.amount_ugx)}
+                      {(biz as { name?: string } | null)?.name ?? "Merchant"} Â· {formatUGX(p.amount_ugx)}
                     </p>
                     <p className="text-xs text-[var(--text-muted)]">
-                      Provider: {p.provider} · Ref: <strong>{p.provider_reference}</strong> ·{" "}
+                      Provider: {p.provider} Â· Ref: <strong>{p.provider_reference}</strong> Â·{" "}
                       {formatDate(p.created_at)}
                     </p>
                   </div>
@@ -129,7 +129,7 @@ export default async function AdminRevenuePage() {
                         >
                           <button
                             type="submit"
-                            className="rounded bg-[#14532D] px-2.5 py-1 text-xs font-medium text-white dark:bg-emerald-600"
+                            className="rounded bg-[#356AE6] px-2.5 py-1 text-xs font-medium text-white dark:bg-[#4B7FF0]"
                           >
                             Verify
                           </button>

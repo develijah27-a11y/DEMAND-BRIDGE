@@ -24,7 +24,7 @@ export default async function CategoriesPage() {
         ) : (
           categories.map((cat) => (
             <Link key={cat.id} href={`/categories/${cat.slug}`}>
-              <Card className="h-full transition-colors hover:border-emerald-700/50">
+              <Card className="h-full transition-colors hover:border-[#356AE6]/50">
                 <CardContent className="p-5">
                   <h2 className="text-base font-semibold text-[var(--text-primary)]">{cat.name}</h2>
                   {cat.description ? (

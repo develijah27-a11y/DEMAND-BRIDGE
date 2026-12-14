@@ -39,7 +39,7 @@ export default async function AdminBusinessDetailPage({
             >
               <button
                 type="submit"
-                className="rounded-md bg-[#14532D] px-3 py-1.5 text-xs font-medium text-white dark:bg-emerald-600"
+                className="rounded-md bg-[#356AE6] px-3 py-1.5 text-xs font-medium text-white dark:bg-[#4B7FF0]"
               >
                 Verify &amp; Activate
               </button>

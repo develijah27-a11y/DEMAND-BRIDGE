@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/Badge";
 export default function ForBusinessesPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-12 px-4 py-14 sm:px-6 lg:px-8">
-      {/* Value Proposition */}
       <section className="max-w-3xl">
         <Badge tone="gold" className="mb-3">For Ugandan Suppliers &amp; Service Providers</Badge>
         <h1 className="text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-4xl">
@@ -20,20 +19,19 @@ export default function ForBusinessesPage() {
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href="/register?role=merchant"
-            className="inline-flex h-10 items-center gap-2 rounded-md bg-[#14532D] px-5 text-sm font-medium text-white dark:bg-emerald-600"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#356AE6] px-5 text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
           >
             Register Your Business <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
             href="/pricing"
-            className="inline-flex h-10 items-center rounded-md border border-[var(--border-subtle)] px-5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+            className="inline-flex h-10 items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
           >
             View Transparent Pricing
           </Link>
         </div>
       </section>
 
-      {/* Realistic Request Examples & Competing Quotations */}
       <section className="space-y-4">
         <h2 className="text-xl font-semibold text-[var(--text-primary)]">
           Example Customer Requests &amp; How Quotations Compete
@@ -45,7 +43,7 @@ export default function ForBusinessesPage() {
         <div className="grid gap-4 md:grid-cols-2">
           <Card>
             <CardHeader>
-              <Badge>Construction Materials · Wakiso</Badge>
+              <Badge tone="info">Construction Materials · Wakiso</Badge>
               <CardTitle className="mt-2 text-base">
                 120 Bags Cement + 40 Iron Sheets (Kira Site)
               </CardTitle>
@@ -61,7 +59,7 @@ export default function ForBusinessesPage() {
 
           <Card>
             <CardHeader>
-              <Badge>Home &amp; Commercial Services · Kampala</Badge>
+              <Badge tone="info">Home &amp; Commercial Services · Kampala</Badge>
               <CardTitle className="mt-2 text-base">
                 5kVA Solar Backup Installation for Clinic
               </CardTitle>
@@ -77,11 +75,10 @@ export default function ForBusinessesPage() {
         </div>
       </section>
 
-      {/* Verification, Qualified Leads & Pricing */}
       <section className="grid gap-6 md:grid-cols-3">
         <Card>
           <CardContent className="space-y-2 p-6">
-            <ShieldCheck className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
+            <ShieldCheck className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
             <h3 className="text-base font-semibold text-[var(--text-primary)]">Business Verification</h3>
             <p className="text-sm text-[var(--text-secondary)]">
               Submit your business contact, address, and registration/TIN documents. Only verified
@@ -91,7 +88,7 @@ export default function ForBusinessesPage() {
         </Card>
         <Card>
           <CardContent className="space-y-2 p-6">
-            <FileText className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
+            <FileText className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
             <h3 className="text-base font-semibold text-[var(--text-primary)]">Qualified Leads Only</h3>
             <p className="text-sm text-[var(--text-secondary)]">
               Every request has verified customer contact and clear specifications. Accept only the
@@ -101,7 +98,7 @@ export default function ForBusinessesPage() {
         </Card>
         <Card>
           <CardContent className="space-y-2 p-6">
-            <CheckCircle2 className="h-5 w-5 text-emerald-700 dark:text-emerald-400" />
+            <CheckCircle2 className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
             <h3 className="text-base font-semibold text-[var(--text-primary)]">Clear Lead Pricing</h3>
             <p className="text-sm text-[var(--text-secondary)]">
               Starter is UGX 0/month + UGX 2,000–5,000 per accepted lead (up to 5/mo). Growth is

@@ -21,7 +21,7 @@ export default function PricingPage() {
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle>Starter (Free Subscription)</CardTitle>
-              <Badge>Pay-Per-Qualified-Lead</Badge>
+              <Badge tone="info">Pay-Per-Qualified-Lead</Badge>
             </div>
             <p className="mt-2 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
               UGX 0 <span className="text-sm font-normal text-[var(--text-muted)]">/ month</span>
@@ -42,21 +42,21 @@ export default function PricingPage() {
                 "Upgrade to Growth anytime when you need > 5 leads/month",
               ].map((f) => (
                 <li key={f} className="flex items-center gap-2">
-                  <Check className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                  <Check className="h-4 w-4 shrink-0 text-[#356AE6] dark:text-[#8FB0FF]" />
                   {f}
                 </li>
               ))}
             </ul>
             <Link
               href="/register?role=merchant"
-              className="inline-block w-full rounded-md border border-[var(--border-subtle)] py-2.5 text-center text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              className="inline-block w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] py-2.5 text-center text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
             >
               Start on Starter
             </Link>
           </CardContent>
         </Card>
 
-        <Card className="border-emerald-700/40 dark:border-emerald-500/40">
+        <Card className="border-[#356AE6]/50 dark:border-[#4B7FF0]/50">
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle>Growth Plan</CardTitle>
@@ -82,14 +82,14 @@ export default function PricingPage() {
                 "Priority verification & support",
               ].map((f) => (
                 <li key={f} className="flex items-center gap-2">
-                  <Check className="h-4 w-4 shrink-0 text-emerald-700 dark:text-emerald-400" />
+                  <Check className="h-4 w-4 shrink-0 text-[#356AE6] dark:text-[#8FB0FF]" />
                   {f}
                 </li>
               ))}
             </ul>
             <Link
               href="/register?role=merchant"
-              className="inline-block w-full rounded-md bg-[#14532D] py-2.5 text-center text-sm font-medium text-white hover:bg-[#0F3F22] dark:bg-emerald-600"
+              className="inline-block w-full rounded-lg bg-[#356AE6] py-2.5 text-center text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
             >
               Register &amp; Choose Growth
             </Link>
@@ -97,11 +97,10 @@ export default function PricingPage() {
         </Card>
       </div>
 
-      {/* Qualified Lead & Dispute Clarity */}
       <Card className="mt-10">
         <CardContent className="space-y-3 p-6 text-sm text-[var(--text-secondary)]">
           <div className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
-            <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+            <ShieldCheck className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
             What Counts as a Qualified Lead &amp; Dispute Protection
           </div>
           <p>

@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { DataTable } from "@/components/ui/DataTable";
 import { formatDate, formatUGX } from "@/lib/utils";
 import type { PurchaseRequest } from "@/types/database";
 
@@ -22,46 +21,86 @@ export default async function CustomerRequestsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)]">My Requests</h1>
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+            My Requests
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Track matching progress, compare quotations, and manage active requests.
+          </p>
+        </div>
         <Link
           href="/app/customer/requests/new"
-          className="rounded-md bg-[#14532D] px-4 py-2 text-sm font-medium text-white dark:bg-emerald-600"
+          className="inline-flex h-10 items-center justify-center rounded-lg bg-[#356AE6] px-4 text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
         >
           New Request
         </Link>
       </div>
 
-      {requests.length === 0 ? (
-        <EmptyState
-          title="No requests submitted"
-          description="Create your first request to get matched with verified businesses."
-        />
-      ) : (
-        <div className="space-y-3">
-          {requests.map((req) => (
-            <Link key={req.id} href={`/app/customer/requests/${req.id}`} className="block">
-              <Card className="transition-colors hover:border-emerald-700/40">
-                <CardContent className="flex flex-col justify-between gap-3 p-5 sm:flex-row sm:items-center">
-                  <div>
-                    <h2 className="text-base font-semibold text-[var(--text-primary)]">{req.title}</h2>
-                    <p className="mt-1 line-clamp-1 text-sm text-[var(--text-secondary)]">
-                      {req.description}
-                    </p>
-                    <p className="mt-1 text-xs text-[var(--text-muted)]">
-                      {req.request_type.toUpperCase()} · Budget: {formatUGX(req.budget_max_ugx)} ·{" "}
-                      {formatDate(req.created_at)}
-                    </p>
-                  </div>
-                  <Badge tone={req.status === "offers_received" ? "success" : "neutral"}>
-                    {req.status.replace(/_/g, " ")}
-                  </Badge>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      )}
+      <DataTable
+        caption="Customer purchase requests"
+        rows={requests}
+        rowKey={(r) => r.id}
+        emptyTitle="No requests submitted"
+        emptyDescription="Create your first request to get matched with verified businesses."
+        columns={[
+          {
+            key: "title",
+            header: "Request",
+            render: (req) => (
+              <Link
+                href={`/app/customer/requests/${req.id}`}
+                className="font-medium text-[var(--text-primary)] hover:text-[#356AE6] dark:hover:text-[#8FB0FF]"
+              >
+                {req.title}
+              </Link>
+            ),
+          },
+          {
+            key: "type",
+            header: "Type",
+            render: (req) => (
+              <span className="text-xs uppercase text-[var(--text-muted)]">{req.request_type}</span>
+            ),
+          },
+          {
+            key: "budget",
+            header: "Max Budget",
+            align: "right",
+            render: (req) => (
+              <span className="tabular-nums text-[var(--text-secondary)]">
+                {formatUGX(req.budget_max_ugx)}
+              </span>
+            ),
+          },
+          {
+            key: "created",
+            header: "Submitted",
+            render: (req) => (
+              <span className="text-xs text-[var(--text-muted)]">{formatDate(req.created_at)}</span>
+            ),
+          },
+          {
+            key: "status",
+            header: "Status",
+            align: "right",
+            render: (req) => (
+              <Badge
+                tone={
+                  req.status === "offers_received" || req.status === "fulfilled"
+                    ? "success"
+                    : req.status === "no_available_suppliers"
+                      ? "warning"
+                      : "info"
+                }
+              >
+                {req.status.replace(/_/g, " ")}
+              </Badge>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

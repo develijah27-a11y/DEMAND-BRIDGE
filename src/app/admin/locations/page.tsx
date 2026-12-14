@@ -1,4 +1,4 @@
-import { requireRole } from "@/modules/auth/session";
+﻿import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, CardContent } from "@/components/ui/Card";
 import { updateLocationCoverageAction } from "@/modules/admin/actions";
@@ -46,7 +46,7 @@ export default async function AdminLocationsPage() {
                 </select>
                 <button
                   type="submit"
-                  className="h-8 rounded bg-[#14532D] px-3 text-xs font-medium text-white dark:bg-emerald-600"
+                  className="h-8 rounded bg-[#356AE6] px-3 text-xs font-medium text-white dark:bg-[#4B7FF0]"
                 >
                   Update
                 </button>
