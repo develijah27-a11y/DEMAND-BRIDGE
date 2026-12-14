@@ -18,30 +18,12 @@ export default async function HomePage() {
 
   return (
     <div>
-      {/* Commercial Hero — Crisp Light Mode, Deep Midnight Dark Mode */}
-      <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] dark:bg-[#090E18]">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-[#356AE6]/10 blur-3xl dark:bg-[#356AE6]/15"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-[#F59E0B]/10 blur-3xl dark:bg-[#F59E0B]/10"
-        />
-
-        <div className="relative mx-auto max-w-7xl px-4 pt-12 pb-16 sm:px-6 sm:pt-20 sm:pb-24 lg:px-8">
+      {/* Commercial Hero — Disciplined Light & Dark Surfaces, Zero Gradients */}
+      <section className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] dark:bg-[#090E18]">
+        <div className="mx-auto max-w-7xl px-4 pt-12 pb-16 sm:px-6 sm:pt-20 sm:pb-24 lg:px-8">
           <div className="max-w-3xl">
-            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-3 py-1 text-xs font-semibold text-[#B45309] dark:text-[#FBBF24]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
-              Uganda B2B Demand &amp; Supplier Matching Network
-            </span>
-
-            <h1 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl">
-              Tell us what you need.{" "}
-              <span className="bg-gradient-to-r from-[#356AE6] to-[#F59E0B] bg-clip-text text-transparent">
-                Get relevant offers
-              </span>{" "}
-              from businesses that can fulfil it.
+            <h1 className="text-3xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-5xl">
+              Tell us what you need. Get relevant offers from businesses that can fulfil it.
             </h1>
 
             <p className="mt-5 text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
@@ -53,14 +35,14 @@ export default async function HomePage() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 href="/register"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#356AE6] px-6 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#2656C9] active:scale-[0.98] dark:bg-[#4B7FF0] dark:hover:bg-[#356AE6]"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#356AE6] px-6 text-sm font-medium text-white shadow-xs transition-colors duration-200 hover:bg-[#2656C9] dark:bg-[#4B7FF0] dark:hover:bg-[#356AE6]"
               >
                 Create Free Account
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/register?role=merchant"
-                className="inline-flex h-11 items-center justify-center rounded-lg border border-[#F59E0B]/50 bg-[#F59E0B]/10 px-6 text-sm font-semibold text-[#92400E] transition-colors hover:bg-[#F59E0B]/20 dark:text-[#FBBF24]"
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
               >
                 Register Your Business
               </Link>
@@ -74,15 +56,15 @@ export default async function HomePage() {
 
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[var(--text-muted)]">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-[#356AE6] dark:text-[#4B7FF0]" />
+                <CheckCircle2 className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
                 Free for customers
               </span>
               <span className="flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-[#F59E0B]" />
+                <ShieldCheck className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
                 Consent-gated contact privacy
               </span>
               <span className="flex items-center gap-1.5">
-                <Building2 className="h-4 w-4 text-[#356AE6] dark:text-[#4B7FF0]" />
+                <Building2 className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
                 Structured quotation comparison
               </span>
             </div>
@@ -98,7 +80,7 @@ export default async function HomePage() {
               How DemandBridge works
             </h2>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              Post · Connect · Grow — built around verified commercial demand.
+              Built around verified commercial demand—not endless directory browsing.
             </p>
           </div>
         </Reveal>
@@ -124,7 +106,7 @@ export default async function HomePage() {
             <Reveal key={item.step} delayMs={idx * 60}>
               <Card className="h-full">
                 <CardContent className="p-6">
-                  <span className="text-xs font-bold tracking-wider text-[#F59E0B]">
+                  <span className="text-xs font-semibold tracking-wider text-[#356AE6] dark:text-[#8FB0FF]">
                     STEP {item.step}
                   </span>
                   <h3 className="mt-2 text-base font-semibold text-[var(--text-primary)]">
@@ -173,7 +155,7 @@ export default async function HomePage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {categories.slice(0, 9).map((cat) => (
                 <Link key={cat.id} href={`/categories/${cat.slug}`}>
-                  <Card className="h-full transition-all duration-150 hover:border-[#356AE6]/50">
+                  <Card className="h-full transition-colors duration-150 hover:border-[#356AE6]/50">
                     <CardContent className="flex items-start gap-3">
                       <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#356AE6]/10 text-[#356AE6] dark:bg-[#4B7FF0]/15 dark:text-[#8FB0FF]">
                         <Layers className="h-4 w-4" />
@@ -233,10 +215,10 @@ export default async function HomePage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                    <ShieldCheck className="h-4 w-4 text-[#F59E0B]" />
+                    <ShieldCheck className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
                     Trust, Verification &amp; Privacy
                   </div>
-                  <Badge tone="gold">Verified Supply</Badge>
+                  <Badge tone="neutral">Verified Supply</Badge>
                 </div>
                 <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
                   Merchants undergo document and business verification before receiving matched
