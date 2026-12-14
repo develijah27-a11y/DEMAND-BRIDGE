@@ -36,6 +36,7 @@ import {
   X,
 } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
+import { BrandMark } from "@/components/ui/BrandLogo";
 import { cn } from "@/lib/utils";
 
 const ICON_MAP = {
@@ -120,13 +121,11 @@ export function AppShell({
       >
         <div className="flex h-16 items-center justify-between border-b border-white/10 px-4">
           <Link href="/" className="flex items-center gap-2.5 overflow-hidden">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#356AE6] text-xs font-bold text-white">
-              DB
-            </span>
+            <BrandMark className="h-8 w-8" />
             {!collapsed ? (
               <div className="min-w-0">
-                <span className="block truncate text-sm font-semibold tracking-tight text-white">
-                  DemandBridge
+                <span className="block truncate text-sm font-bold tracking-tight text-white">
+                  Demand<span className="text-[#F59E0B]">Bridge</span>
                 </span>
                 <span className="block text-[10px] font-medium uppercase tracking-wider text-[#A9B9D4]">
                   {portalLabel}
@@ -220,11 +219,9 @@ export function AppShell({
         <header className="liquid-glass sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 sm:px-6">
           <div className="flex items-center gap-2.5 lg:hidden">
             <Link href="/" className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[#356AE6] text-xs font-bold text-white">
-                DB
-              </span>
-              <span className="text-sm font-semibold text-[var(--text-primary)]">
-                DemandBridge
+              <BrandMark className="h-7 w-7" />
+              <span className="text-sm font-bold text-[var(--text-primary)]">
+                Demand<span className="text-[#F59E0B]">Bridge</span>
               </span>
             </Link>
             <span className="rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">

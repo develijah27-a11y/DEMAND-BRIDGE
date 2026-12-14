@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 
 export function PublicFooter() {
   return (
@@ -6,14 +7,9 @@ export function PublicFooter() {
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#111827] text-xs font-bold text-white dark:bg-[#356AE6]">
-                DB
-              </span>
-              <span className="font-semibold text-[var(--text-primary)]">DemandBridge</span>
-            </div>
+            <BrandLogo />
             <p className="mt-3 text-sm leading-relaxed text-[var(--text-secondary)]">
-              Uganda&apos;s B2B demand-generation and verified business matching network.
+              Post · Connect · Grow — Uganda&apos;s B2B demand-generation and verified business matching network.
             </p>
           </div>
 

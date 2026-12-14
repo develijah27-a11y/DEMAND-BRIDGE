@@ -18,53 +18,71 @@ export default async function HomePage() {
 
   return (
     <div>
-      {/* Midnight Commerce Editorial Hero */}
-      <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[#111827] text-[#F4F6FA]">
-        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+      {/* Commercial Hero — Crisp Light Mode, Deep Midnight Dark Mode */}
+      <section className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] dark:bg-[#090E18]">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 right-0 h-72 w-72 rounded-full bg-[#356AE6]/10 blur-3xl dark:bg-[#356AE6]/15"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-24 left-1/3 h-64 w-64 rounded-full bg-[#F59E0B]/10 blur-3xl dark:bg-[#F59E0B]/10"
+        />
+
+        <div className="relative mx-auto max-w-7xl px-4 pt-12 pb-16 sm:px-6 sm:pt-20 sm:pb-24 lg:px-8">
           <div className="max-w-3xl">
-            <span className="mb-4 inline-flex items-center gap-1.5 rounded-md border border-[#356AE6]/40 bg-[#356AE6]/15 px-2.5 py-1 text-xs font-medium text-[#A9B9D4]">
+            <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-3 py-1 text-xs font-semibold text-[#B45309] dark:text-[#FBBF24]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
               Uganda B2B Demand &amp; Supplier Matching Network
             </span>
-            <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-5xl">
-              Tell us what you need. Get relevant offers from businesses that can fulfil it.
+
+            <h1 className="text-3xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl">
+              Tell us what you need.{" "}
+              <span className="bg-gradient-to-r from-[#356AE6] to-[#F59E0B] bg-clip-text text-transparent">
+                Get relevant offers
+              </span>{" "}
+              from businesses that can fulfil it.
             </h1>
-            <p className="mt-5 text-base leading-relaxed text-[#A9B9D4] sm:text-lg">
-              Stop spending hours calling unverified numbers. Submit one structured purchase,
-              service, or procurement request—DemandBridge qualifies your need and routes it to
-              eligible, verified businesses in Uganda (up to 5 per request).
+
+            <p className="mt-5 text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+              Stop spending hours calling unverified numbers. Create your free account, submit one
+              structured purchase, service, or procurement request, and let DemandBridge route it
+              to eligible, verified businesses in Uganda.
             </p>
+
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
-                href="/register?next=/app/customer/requests/new"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#356AE6] px-6 text-sm font-medium text-white shadow-xs transition-all duration-200 hover:bg-[#2656C9] active:scale-[0.98]"
+                href="/register"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#356AE6] px-6 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#2656C9] active:scale-[0.98] dark:bg-[#4B7FF0] dark:hover:bg-[#356AE6]"
               >
-                Get Started — Submit a Request
+                Create Free Account
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
                 href="/register?role=merchant"
-                className="inline-flex h-11 items-center justify-center rounded-lg border border-white/15 bg-white/5 px-6 text-sm font-medium text-white transition-colors hover:bg-white/10"
+                className="inline-flex h-11 items-center justify-center rounded-lg border border-[#F59E0B]/50 bg-[#F59E0B]/10 px-6 text-sm font-semibold text-[#92400E] transition-colors hover:bg-[#F59E0B]/20 dark:text-[#FBBF24]"
               >
                 Register Your Business
               </Link>
               <Link
                 href="/login"
-                className="inline-flex h-11 items-center justify-center px-3 text-sm font-medium text-[#A9B9D4] transition-colors hover:text-white"
+                className="inline-flex h-11 items-center justify-center px-3 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[#356AE6] dark:hover:text-[#8FB0FF]"
               >
                 Sign in →
               </Link>
             </div>
-            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#A9B9D4]">
+
+            <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[var(--text-muted)]">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-[#4B7FF0]" />
+                <CheckCircle2 className="h-4 w-4 text-[#356AE6] dark:text-[#4B7FF0]" />
                 Free for customers
               </span>
               <span className="flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-[#4B7FF0]" />
+                <ShieldCheck className="h-4 w-4 text-[#F59E0B]" />
                 Consent-gated contact privacy
               </span>
               <span className="flex items-center gap-1.5">
-                <Building2 className="h-4 w-4 text-[#4B7FF0]" />
+                <Building2 className="h-4 w-4 text-[#356AE6] dark:text-[#4B7FF0]" />
                 Structured quotation comparison
               </span>
             </div>
@@ -80,7 +98,7 @@ export default async function HomePage() {
               How DemandBridge works
             </h2>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">
-              Built around verified commercial demand—not endless directory browsing.
+              Post · Connect · Grow — built around verified commercial demand.
             </p>
           </div>
         </Reveal>
@@ -89,8 +107,8 @@ export default async function HomePage() {
           {[
             {
               step: "01",
-              title: "Describe your requirement",
-              body: "Choose Product, Service, or Procurement, enter your specifications, location in Uganda, and timeline, then verify your contact.",
+              title: "Create an account & describe your need",
+              body: "Choose Product, Service, or Procurement, enter your specifications, Uganda district, and timeline.",
             },
             {
               step: "02",
@@ -106,7 +124,7 @@ export default async function HomePage() {
             <Reveal key={item.step} delayMs={idx * 60}>
               <Card className="h-full">
                 <CardContent className="p-6">
-                  <span className="text-xs font-semibold tracking-wider text-[#356AE6] dark:text-[#8FB0FF]">
+                  <span className="text-xs font-bold tracking-wider text-[#F59E0B]">
                     STEP {item.step}
                   </span>
                   <h3 className="mt-2 text-base font-semibold text-[var(--text-primary)]">
@@ -146,8 +164,8 @@ export default async function HomePage() {
             <Card>
               <CardContent className="py-8 text-center text-sm text-[var(--text-secondary)]">
                 Categories will appear here once configured.{" "}
-                <Link href="/app/customer/requests/new" className="font-medium text-[#356AE6] underline">
-                  Start a request
+                <Link href="/register" className="font-medium text-[#356AE6] underline">
+                  Create an account
                 </Link>
               </CardContent>
             </Card>
@@ -215,7 +233,7 @@ export default async function HomePage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                    <ShieldCheck className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
+                    <ShieldCheck className="h-4 w-4 text-[#F59E0B]" />
                     Trust, Verification &amp; Privacy
                   </div>
                   <Badge tone="gold">Verified Supply</Badge>

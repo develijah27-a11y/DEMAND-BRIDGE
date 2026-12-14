@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Download, Share, X } from "lucide-react";
+import { BrandMark } from "@/components/ui/BrandLogo";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -107,9 +108,7 @@ export function InstallPrompt() {
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#356AE6] text-xs font-bold text-white">
-            DB
-          </span>
+          <BrandMark className="h-9 w-9" />
           <div>
             <p className="text-sm font-semibold text-[var(--text-primary)]">
               Install DemandBridge App

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
+import { BrandLogo } from "@/components/ui/BrandLogo";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -23,13 +24,8 @@ export function PublicHeader() {
   return (
     <header className="liquid-glass sticky top-0 z-40 border-b">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#111827] text-xs font-bold text-white ring-1 ring-[#356AE6]/40 dark:bg-[#356AE6]">
-            DB
-          </span>
-          <span className="text-base font-semibold tracking-tight text-[var(--text-primary)]">
-            DemandBridge
-          </span>
+        <Link href="/" className="flex items-center">
+          <BrandLogo />
         </Link>
 
         <nav className="hidden items-center gap-5 md:flex">
