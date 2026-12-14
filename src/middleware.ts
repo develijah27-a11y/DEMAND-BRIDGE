@@ -40,10 +40,7 @@ export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname.startsWith(prefix));
 
-  // Allow /app/customer/requests/new to render its guided OTP verification step even before login
-  const isGuestRequestEntry = pathname === "/app/customer/requests/new";
-
-  if (isProtected && !isGuestRequestEntry && !user) {
+  if (isProtected && !user) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(loginUrl);

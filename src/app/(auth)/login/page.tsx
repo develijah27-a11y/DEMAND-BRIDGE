@@ -236,7 +236,10 @@ export default function LoginPage() {
 
             <p className="mt-6 text-center text-sm text-[var(--text-secondary)]">
               New to DemandBridge?{" "}
-              <Link href="/register" className="font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]">
+              <Link
+                href="/register"
+                className="font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
+              >
                 Create an account
               </Link>
             </p>

@@ -35,17 +35,23 @@ export default async function HomePage() {
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
-                href="/app/customer/requests/new"
+                href="/register?next=/app/customer/requests/new"
                 className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#356AE6] px-6 text-sm font-medium text-white shadow-xs transition-all duration-200 hover:bg-[#2656C9] active:scale-[0.98]"
               >
-                Submit a Request — Free
+                Get Started — Submit a Request
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                href="/for-businesses"
+                href="/register?role=merchant"
                 className="inline-flex h-11 items-center justify-center rounded-lg border border-white/15 bg-white/5 px-6 text-sm font-medium text-white transition-colors hover:bg-white/10"
               >
-                Receive Qualified Leads
+                Register Your Business
+              </Link>
+              <Link
+                href="/login"
+                className="inline-flex h-11 items-center justify-center px-3 text-sm font-medium text-[#A9B9D4] transition-colors hover:text-white"
+              >
+                Sign in →
               </Link>
             </div>
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[#A9B9D4]">

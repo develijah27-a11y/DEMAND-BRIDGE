@@ -10,7 +10,19 @@ import { PublicHeader } from "@/components/layout/PublicHeader";
 
 export default function RegisterPage() {
   const [role, setRole] = useState<"customer" | "merchant">("customer");
+  const [nextUrl, setNextUrl] = useState<string | null>(null);
   const [fullName, setFullName] = useState("");
+
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("role") === "merchant") {
+      setRole("merchant");
+    }
+    const n = params.get("next");
+    if (n && n.startsWith("/") && !n.startsWith("//")) {
+      setNextUrl(n);
+    }
+  }, []);
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
@@ -24,11 +36,14 @@ export default function RegisterPage() {
     setError(null);
     try {
       const supabase = createClient();
+      const callbackUrl = nextUrl
+        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextUrl)}`
+        : `${window.location.origin}/auth/callback`;
       const { error: signUpErr } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: callbackUrl,
           data: {
             full_name: fullName,
             phone,

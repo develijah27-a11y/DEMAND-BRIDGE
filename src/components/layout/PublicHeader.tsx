@@ -61,10 +61,10 @@ export function PublicHeader() {
             Sign in
           </Link>
           <Link
-            href="/app/customer/requests/new"
+            href="/register"
             className="rounded-lg bg-[#356AE6] px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#2656C9] dark:bg-[#4B7FF0] dark:hover:bg-[#356AE6]"
           >
-            Submit Request
+            Get Started
           </Link>
         </div>
 
@@ -103,11 +103,11 @@ export function PublicHeader() {
               Sign in
             </Link>
             <Link
-              href="/app/customer/requests/new"
+              href="/register"
               onClick={() => setOpen(false)}
               className="rounded-lg bg-[#356AE6] px-4 py-2.5 text-center text-sm font-medium text-white"
             >
-              Submit a Request
+              Create Account
             </Link>
           </div>
         </div>
