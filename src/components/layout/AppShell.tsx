@@ -112,6 +112,12 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen bg-[var(--bg-page)]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[#356AE6] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+      >
+        Skip to main content
+      </a>
       {/* Collapsible Midnight Desktop Sidebar */}
       <aside
         className={cn(
@@ -246,7 +252,7 @@ export function AppShell({
           </div>
         </header>
 
-        <main className={cn("flex-1 p-4 sm:p-6 lg:p-8", !isFullscreenFlow && "pb-24 lg:pb-8")}>
+        <main id="main-content" tabIndex={-1} className={cn("flex-1 p-4 sm:p-6 lg:p-8", !isFullscreenFlow && "pb-24 lg:pb-8")}>
           {children}
         </main>
       </div>
@@ -256,8 +262,14 @@ export function AppShell({
         <div
           className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs lg:hidden"
           onClick={() => setMoreOpen(false)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setMoreOpen(false);
+          }}
         >
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${portalLabel} navigation menu`}
             className="liquid-glass animate-morph fixed inset-x-3 bottom-20 max-h-[70vh] overflow-y-auto rounded-2xl border bg-[var(--bg-popover)] p-4"
             onClick={(e) => e.stopPropagation()}
           >
@@ -335,7 +347,7 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 className={cn(
-                  "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors duration-150",
+                  "flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors duration-150",
                   active
                     ? "bg-[#356AE6]/12 text-[#356AE6] dark:bg-[#4B7FF0]/20 dark:text-[#8FB0FF]"
                     : "text-[var(--text-secondary)]"

@@ -114,7 +114,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-[var(--bg-page)]">
       <PublicHeader />
-      <main className="mx-auto flex max-w-md flex-col px-4 py-12">
+      <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-md flex-col px-4 py-12">
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">Sign in to DemandBridge</CardTitle>
@@ -123,14 +123,20 @@ export default function LoginPage() {
             </p>
           </CardHeader>
           <CardContent>
-            <div className="mb-5 grid grid-cols-2 gap-2 rounded-md bg-[var(--bg-subtle)] p-1">
+            <div
+              role="tablist"
+              aria-label="Sign in method"
+              className="mb-5 grid grid-cols-2 gap-2 rounded-md bg-[var(--bg-subtle)] p-1"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={mode === "password"}
                 onClick={() => {
                   setMode("password");
                   setError(null);
                 }}
-                className={`rounded py-1.5 text-xs font-medium ${
+                className={`min-h-[40px] rounded py-1.5 text-xs font-medium ${
                   mode === "password"
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
                     : "text-[var(--text-secondary)]"
@@ -140,11 +146,13 @@ export default function LoginPage() {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={mode === "otp"}
                 onClick={() => {
                   setMode("otp");
                   setError(null);
                 }}
-                className={`rounded py-1.5 text-xs font-medium ${
+                className={`min-h-[40px] rounded py-1.5 text-xs font-medium ${
                   mode === "otp"
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
                     : "text-[var(--text-secondary)]"

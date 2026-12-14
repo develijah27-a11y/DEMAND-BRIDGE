@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldLabel, Input } from "@/components/ui/Input";
@@ -42,21 +41,20 @@ export default function RegisterPage() {
         body: JSON.stringify({ fullName, email, phone, password, role }),
       });
 
-      const json = (await res.json()) as { ok?: boolean; error?: string };
+      const json = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
       if (!res.ok || !json.ok) {
-        throw new Error(json.error || "Registration failed.");
+        throw new Error(json.error || "Registration failed. Please check your details and try again.");
       }
-
-      // Immediately sign in and route to their portal (no unreceived email dead-end)
-      const supabase = createClient();
-      const { error: signInErr } = await supabase.auth.signInWithPassword({ email, password });
-      if (signInErr) throw signInErr;
 
       const dest = nextUrl || (role === "merchant" ? "/app/business" : "/app/customer");
       router.push(dest);
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed.");
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Network error while creating your account. Please try again."
+      );
     } finally {
       setLoading(false);
     }
@@ -65,7 +63,7 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen bg-[var(--bg-page)]">
       <PublicHeader />
-      <main className="mx-auto flex max-w-md flex-col px-4 py-12">
+      <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-md flex-col px-4 py-12">
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">Create your DemandBridge account</CardTitle>
@@ -74,11 +72,17 @@ export default function RegisterPage() {
             </p>
           </CardHeader>
           <CardContent>
-            <div className="mb-5 grid grid-cols-2 gap-2 rounded-lg bg-[var(--bg-subtle)] p-1">
+            <div
+              role="tablist"
+              aria-label="Account type"
+              className="mb-5 grid grid-cols-2 gap-2 rounded-lg bg-[var(--bg-subtle)] p-1"
+            >
               <button
                 type="button"
+                role="tab"
+                aria-selected={role === "customer"}
                 onClick={() => setRole("customer")}
-                className={`rounded-md py-2 text-xs font-medium transition-colors ${
+                className={`min-h-[40px] rounded-md py-2 text-xs font-medium transition-colors ${
                   role === "customer"
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
                     : "text-[var(--text-secondary)]"
@@ -88,8 +92,10 @@ export default function RegisterPage() {
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={role === "merchant"}
                 onClick={() => setRole("merchant")}
-                className={`rounded-md py-2 text-xs font-medium transition-colors ${
+                className={`min-h-[40px] rounded-md py-2 text-xs font-medium transition-colors ${
                   role === "merchant"
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
                     : "text-[var(--text-secondary)]"
@@ -102,6 +108,7 @@ export default function RegisterPage() {
             {error ? (
               <div
                 role="alert"
+                aria-live="assertive"
                 className="animate-shake mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
               >
                 {error}
@@ -115,6 +122,8 @@ export default function RegisterPage() {
                 </FieldLabel>
                 <Input
                   id="fullName"
+                  name="name"
+                  autoComplete="name"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -127,7 +136,9 @@ export default function RegisterPage() {
                 </FieldLabel>
                 <Input
                   id="reg-email"
+                  name="email"
                   type="email"
+                  autoComplete="email"
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -138,7 +149,9 @@ export default function RegisterPage() {
                 <FieldLabel htmlFor="phone">Phone number (Uganda)</FieldLabel>
                 <Input
                   id="phone"
+                  name="tel"
                   type="tel"
+                  autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+256 7XX XXX XXX"
@@ -150,7 +163,9 @@ export default function RegisterPage() {
                 </FieldLabel>
                 <Input
                   id="reg-password"
+                  name="password"
                   type="password"
+                  autoComplete="new-password"
                   required
                   minLength={8}
                   value={password}

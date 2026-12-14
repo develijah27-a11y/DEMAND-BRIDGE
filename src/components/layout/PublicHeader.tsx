@@ -23,6 +23,12 @@ export function PublicHeader() {
 
   return (
     <header className="liquid-glass sticky top-0 z-40 border-b">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[#356AE6] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+      >
+        Skip to main content
+      </a>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="flex items-center">
           <BrandLogo />
@@ -70,7 +76,9 @@ export function PublicHeader() {
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-label="Toggle navigation menu"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+            aria-expanded={open}
+            aria-controls="public-mobile-nav"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -78,7 +86,11 @@ export function PublicHeader() {
       </div>
 
       {open ? (
-        <div className="liquid-glass animate-morph border-t bg-[var(--bg-popover)] px-4 py-4 md:hidden">
+        <nav
+          id="public-mobile-nav"
+          aria-label="Mobile public navigation"
+          className="liquid-glass animate-morph border-t bg-[var(--bg-popover)] px-4 py-4 md:hidden"
+        >
           <div className="flex flex-col gap-2">
             {NAV_LINKS.map((item) => (
               <Link
@@ -106,7 +118,7 @@ export function PublicHeader() {
               Create Account
             </Link>
           </div>
-        </div>
+        </nav>
       ) : null}
     </header>
   );

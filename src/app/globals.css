@@ -11,8 +11,8 @@
   --bg-subtle: #edf1f7;
   --border-subtle: #e2e7ef;
   --text-primary: #202938;
-  --text-secondary: #697586;
-  --text-muted: #697586;
+  --text-secondary: #4b5563;
+  --text-muted: #525e6e;
 
   --brand-ink: #111827;
   --brand-graphite: #252d3b;
@@ -74,6 +74,12 @@ body {
   color: var(--text-primary);
   accent-color: var(--brand-primary);
   min-height: 100vh;
+}
+
+/* WCAG 2.2 AA consistent visible keyboard focus indicator */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
 }
 
 /* Restrained Apple-inspired Liquid Glass for navigation & floating controls */

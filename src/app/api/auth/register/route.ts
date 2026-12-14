@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit } from "@/lib/rate-limit";
@@ -51,7 +53,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: msg }, { status: 400 });
   }
 
-  // Ensure profile row is immediately synced with chosen role
   await admin.from("profiles").upsert(
     {
       id: data.user.id,
@@ -64,6 +65,26 @@ export async function POST(request: Request) {
     },
     { onConflict: "id" }
   );
+
+  // Sign the user in server-side so SSR session cookies are set in one same-origin request
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (url && anonKey) {
+    const cookieStore = await cookies();
+    const supabase = createServerClient(url, anonKey, {
+      cookies: {
+        getAll() {
+          return cookieStore.getAll();
+        },
+        setAll(cookiesToSet: { name: string; value: string; options?: CookieOptions }[]) {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            cookieStore.set(name, value, options)
+          );
+        },
+      },
+    });
+    await supabase.auth.signInWithPassword({ email, password });
+  }
 
   return NextResponse.json({ ok: true, userId: data.user.id });
 }
