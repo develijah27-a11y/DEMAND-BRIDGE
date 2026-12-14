@@ -11,12 +11,28 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://demand-bridge-eta.vercel.app"),
   title: {
     default: "DemandBridge | Tell us what you need. Get verified offers.",
     template: "%s | DemandBridge",
   },
   description:
     "Uganda's B2B demand-generation and business matching marketplace connecting verified buyers with capable businesses.",
+  openGraph: {
+    type: "website",
+    siteName: "DemandBridge",
+    title: "DemandBridge | Tell us what you need. Get verified offers.",
+    description:
+      "Submit one structured purchase, service, or procurement request and receive comparable quotations from verified businesses in Uganda.",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "DemandBridge Uganda" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "DemandBridge | Tell us what you need. Get verified offers.",
+    description:
+      "Submit one structured request and receive comparable quotations from verified businesses in Uganda.",
+    images: ["/og-image.png"],
+  },
 };
 
 const themeInitScript = `

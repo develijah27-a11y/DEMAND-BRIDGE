@@ -17,11 +17,11 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-page)] disabled:pointer-events-none disabled:opacity-50";
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-page)] disabled:pointer-events-none disabled:opacity-50";
 
   const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
     primary:
-      "bg-[#356AE6] text-white shadow-xs hover:bg-[#2656C9] dark:bg-[#4B7FF0] dark:hover:bg-[#356AE6]",
+      "bg-[#356AE6] text-white shadow-[0_4px_14px_rgba(53,106,230,0.28)] hover:bg-[#2656C9] dark:bg-[#4B7FF0] dark:hover:bg-[#356AE6]",
     secondary:
       "bg-[#111827] text-white hover:bg-[#252D3B] dark:bg-[#252D3B] dark:text-[#F4F6FA] dark:hover:bg-[#333D50]",
     outline:
