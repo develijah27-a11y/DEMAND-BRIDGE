@@ -6,7 +6,6 @@ const fieldBase =
 
 export function FieldLabel({
   htmlFor,
-  required,
   children,
 }: {
   htmlFor?: string;
@@ -19,7 +18,6 @@ export function FieldLabel({
       className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
     >
       {children}
-      {required ? <span className="ml-1 text-red-600 dark:text-red-400">*</span> : null}
     </label>
   );
 }
