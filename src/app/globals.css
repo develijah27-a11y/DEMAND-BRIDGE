@@ -5,61 +5,61 @@
 :root {
   color-scheme: light dark;
 
-  /* Midnight Commerce — Light Mode (Default) */
-  --bg-page: #f4f6fa;
+  /* DemandBridge Commercial — Bold Red, Clean White & Deep Charcoal (Light Mode Default) */
+  --bg-page: #f8f9fa;
   --bg-surface: #ffffff;
-  --bg-subtle: #edf1f7;
-  --border-subtle: #e2e7ef;
-  --text-primary: #202938;
+  --bg-subtle: #f1f3f5;
+  --border-subtle: #e4e7ec;
+  --text-primary: #111827;
   --text-secondary: #4b5563;
-  --text-muted: #525e6e;
+  --text-muted: #6b7280;
 
   --brand-ink: #111827;
-  --brand-graphite: #252d3b;
-  --brand-primary: #356ae6;
-  --brand-primary-hover: #2656c9;
-  --brand-steel: #a9b9d4;
-  --brand-amber: #d99a45;
+  --brand-graphite: #1f2937;
+  --brand-primary: #dc2626;
+  --brand-primary-hover: #b91c1c;
+  --brand-steel: #9ca3af;
+  --brand-amber: #b45309;
 
-  /* Liquid Glass (Floating chrome & popups — lightest layer) */
+  /* Elevated surfaces & popups */
   --bg-popover: #ffffff;
-  --glass-bg: rgba(255, 255, 255, 0.9);
-  --glass-border: rgba(226, 231, 239, 0.85);
-  --glass-shadow: 0 10px 30px rgba(17, 24, 39, 0.1);
+  --glass-bg: #ffffff;
+  --glass-border: #e4e7ec;
+  --glass-shadow: 0 4px 16px rgba(17, 24, 39, 0.08);
 
   /* Radii, Shadows & Motion */
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
-  --shadow-card: 0 1px 3px rgba(17, 24, 39, 0.04), 0 1px 2px rgba(17, 24, 39, 0.03);
+  --shadow-card: 0 1px 3px rgba(17, 24, 39, 0.05), 0 1px 2px rgba(17, 24, 39, 0.03);
   --duration-fast: 180ms;
-  --duration-panel: 260ms;
-  --duration-reveal: 350ms;
+  --duration-panel: 240ms;
+  --duration-reveal: 300ms;
 }
 
 .dark {
   color-scheme: dark;
 
-  /* Midnight Commerce — Dark Mode (Darkest bg -> Lighter cards -> Lightest popups) */
-  --bg-page: #090e18;
-  --bg-surface: #141c2b;
-  --bg-subtle: #1e283b;
-  --bg-popover: #243047;
-  --border-subtle: #2c3952;
-  --text-primary: #f4f6fa;
-  --text-secondary: #a9b9d4;
-  --text-muted: #8292ac;
+  /* DemandBridge Commercial — Deep Charcoal 3-Tier Dark Mode */
+  --bg-page: #0f1115;
+  --bg-surface: #171a21;
+  --bg-subtle: #1c2029;
+  --bg-popover: #222631;
+  --border-subtle: #2a2f3b;
+  --text-primary: #f9fafb;
+  --text-secondary: #d1d5db;
+  --text-muted: #9ca3af;
 
-  --brand-ink: #090e18;
-  --brand-primary: #4b7ff0;
-  --brand-primary-hover: #356ae6;
-  --brand-amber: #e2a754;
+  --brand-ink: #0f1115;
+  --brand-primary: #ef4444;
+  --brand-primary-hover: #dc2626;
+  --brand-amber: #f59e0b;
 
-  --glass-bg: rgba(36, 48, 71, 0.92);
-  --glass-border: rgba(169, 185, 212, 0.22);
-  --glass-shadow: 0 14px 36px rgba(0, 0, 0, 0.5);
-  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.3);
+  --glass-bg: #171a21;
+  --glass-border: #2a2f3b;
+  --glass-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.32);
 }
 
 html {
@@ -94,21 +94,11 @@ pre,
   outline-offset: 2px;
 }
 
-/* Restrained Apple-inspired Liquid Glass for navigation & floating controls */
+/* Crisp elevated solid surface for sticky headers & floating controls (no blur lag) */
 .liquid-glass {
   background-color: var(--bg-surface);
   border-color: var(--border-subtle);
   box-shadow: var(--glass-shadow);
-}
-
-@supports (backdrop-filter: blur(8px)) {
-  .liquid-glass {
-    background-color: var(--glass-bg);
-    border-color: var(--glass-border);
-    backdrop-filter: saturate(130%) blur(8px);
-    -webkit-backdrop-filter: saturate(130%) blur(8px);
-    transform: translateZ(0);
-  }
 }
 
 /* Compositor-only subtle scroll reveal, error shake, dropdown morph & skeleton */

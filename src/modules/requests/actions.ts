@@ -9,6 +9,7 @@ import { toActionError, AppError, type ActionResult } from "@/lib/errors";
 import { trackPlatformEvent } from "@/modules/analytics/events";
 import { notify } from "@/modules/notifications/service";
 import { runMatchingForRequest } from "@/modules/matching/runner";
+import { ensureOrderFromQuotation } from "@/modules/orders/actions";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function createPurchaseRequestAction(
@@ -220,7 +221,7 @@ export async function selectQuotationAction(
 
     const { data: quote } = await admin
       .from("quotations")
-      .select("id, request_id, business_id, lead_id, total_ugx")
+      .select("id, request_id, business_id, lead_id, total_ugx, delivery_fee_ugx, delivery_timeline, availability_summary, warranty_terms")
       .eq("id", quotationId)
       .single();
 
@@ -228,12 +229,24 @@ export async function selectQuotationAction(
 
     const { data: req } = await admin
       .from("purchase_requests")
-      .select("id, customer_id, title")
+      .select("id, customer_id, title, status")
       .eq("id", quote.request_id)
       .single();
 
     if (!req || req.customer_id !== auth.userId) {
       throw new AppError("Unauthorized.", "FORBIDDEN", 403);
+    }
+
+    const { data: claimedReq } = await admin
+      .from("purchase_requests")
+      .update({ status: "selected" })
+      .eq("id", quote.request_id)
+      .not("status", "in", "(selected,fulfilled,cancelled)")
+      .select("id")
+      .maybeSingle();
+
+    if (!claimedReq) {
+      throw new AppError("A seller has already been selected for this request.", "CONFLICT", 409);
     }
 
     await admin
@@ -247,11 +260,6 @@ export async function selectQuotationAction(
       .eq("request_id", quote.request_id)
       .neq("id", quotationId)
       .in("status", ["submitted", "viewed", "shortlisted"]);
-
-    await admin
-      .from("purchase_requests")
-      .update({ status: "selected" })
-      .eq("id", quote.request_id);
 
     await admin
       .from("leads")
@@ -286,6 +294,24 @@ export async function selectQuotationAction(
       .select("id")
       .single();
 
+    await ensureOrderFromQuotation({
+      admin,
+      quotationId,
+      requestId: quote.request_id,
+      leadId: quote.lead_id,
+      customerId: auth.userId,
+      businessId: quote.business_id,
+      conversationId: conv?.id ?? null,
+      acceptedTotalUgx: Number(quote.total_ugx),
+      acceptedDeliveryFeeUgx: Number(quote.delivery_fee_ugx ?? 0),
+      acceptedTermsSnapshot: {
+        delivery_timeline: quote.delivery_timeline,
+        availability_summary: quote.availability_summary,
+        warranty_terms: quote.warranty_terms,
+      },
+      status: "confirmed",
+    });
+
     const { data: biz } = await admin
       .from("businesses")
       .select("owner_profile_id")
@@ -298,7 +324,7 @@ export async function selectQuotationAction(
         eventType: "OFFER_SELECTED",
         title: "Your quotation was selected!",
         body: `A customer selected your offer for "${req.title}".`,
-        actionUrl: conv ? `/app/business/messages` : `/app/business/leads/${quote.lead_id}`,
+        actionUrl: "/app/business/orders",
       });
     }
 
@@ -312,6 +338,8 @@ export async function selectQuotationAction(
 
     revalidatePath(`/app/customer/requests/${quote.request_id}`);
     revalidatePath("/app/customer/offers");
+    revalidatePath("/app/customer/orders");
+    revalidatePath("/app/business/orders");
     return { ok: true, data: undefined };
   } catch (err) {
     return toActionError(err);
@@ -373,7 +401,7 @@ export async function confirmOfferPurchaseAction(
 
     const { data: quote } = await admin
       .from("quotations")
-      .select("id, request_id, business_id, lead_id, total_ugx")
+      .select("id, request_id, business_id, lead_id, total_ugx, delivery_fee_ugx, delivery_timeline, availability_summary, warranty_terms")
       .eq("id", quotationId)
       .single();
 
@@ -389,6 +417,18 @@ export async function confirmOfferPurchaseAction(
       throw new AppError("Unauthorized.", "FORBIDDEN", 403);
     }
 
+    const { data: claimedReq } = await admin
+      .from("purchase_requests")
+      .update({ status: "fulfilled" })
+      .eq("id", quote.request_id)
+      .not("status", "in", "(selected,fulfilled,cancelled)")
+      .select("id")
+      .maybeSingle();
+
+    if (!claimedReq) {
+      throw new AppError("This request already has a confirmed order.", "CONFLICT", 409);
+    }
+
     const now = new Date().toISOString();
 
     await admin
@@ -402,11 +442,6 @@ export async function confirmOfferPurchaseAction(
       .eq("request_id", quote.request_id)
       .neq("id", quotationId)
       .in("status", ["submitted", "viewed", "shortlisted"]);
-
-    await admin
-      .from("purchase_requests")
-      .update({ status: "fulfilled" })
-      .eq("id", quote.request_id);
 
     await admin
       .from("leads")
@@ -448,6 +483,24 @@ export async function confirmOfferPurchaseAction(
       .select("id")
       .single();
 
+    await ensureOrderFromQuotation({
+      admin,
+      quotationId,
+      requestId: quote.request_id,
+      leadId: quote.lead_id,
+      customerId: auth.userId,
+      businessId: quote.business_id,
+      conversationId: conv?.id ?? null,
+      acceptedTotalUgx: Number(quote.total_ugx),
+      acceptedDeliveryFeeUgx: Number(quote.delivery_fee_ugx ?? 0),
+      acceptedTermsSnapshot: {
+        delivery_timeline: quote.delivery_timeline,
+        availability_summary: quote.availability_summary,
+        warranty_terms: quote.warranty_terms,
+      },
+      status: "confirmed",
+    });
+
     const { data: biz } = await admin
       .from("businesses")
       .select("owner_profile_id")
@@ -458,9 +511,9 @@ export async function confirmOfferPurchaseAction(
       await notify({
         userId: biz.owner_profile_id,
         eventType: "OFFER_SELECTED",
-        title: "Sale confirmed!",
-        body: `A customer confirmed purchase of "${req.title}" for UGX ${quote.total_ugx.toLocaleString()}.`,
-        actionUrl: conv ? `/app/business/messages/${conv.id}` : `/app/business/leads/${quote.lead_id}`,
+        title: "Order confirmed!",
+        body: `A customer confirmed their order for "${req.title}" (${quote.total_ugx.toLocaleString()} UGX).`,
+        actionUrl: "/app/business/orders",
       });
     }
 
@@ -482,8 +535,10 @@ export async function confirmOfferPurchaseAction(
 
     revalidatePath("/app/customer/offers");
     revalidatePath(`/app/customer/offers/${quotationId}`);
+    revalidatePath("/app/customer/orders");
     revalidatePath(`/app/customer/requests/${quote.request_id}`);
     revalidatePath("/app/business");
+    revalidatePath("/app/business/orders");
     revalidatePath("/app/business/leads");
     revalidatePath("/app/business/quotations");
     revalidatePath("/admin");

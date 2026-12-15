@@ -58,7 +58,7 @@ export default async function MerchantOpportunitiesPage() {
             } | null;
 
             return (
-              <Card key={opp.id} className="transition-colors hover:border-[#356AE6]/40">
+              <Card key={opp.id} className="transition-colors hover:border-[#DC2626]/40">
                 <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -80,7 +80,7 @@ export default async function MerchantOpportunitiesPage() {
                   </div>
                   <Link
                     href={`/app/business/opportunities/${opp.id}`}
-                    className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#356AE6] px-5 text-sm font-semibold text-white shadow-[0_6px_16px_-4px_rgba(53,106,230,0.45)] transition-colors hover:bg-[#2656C9] dark:bg-[#4B7FF0] dark:hover:bg-[#356AE6]"
+                    className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#DC2626] px-5 text-sm font-semibold text-white shadow-[0_6px_16px_-4px_rgba(220,38,38,0.28)] transition-colors hover:bg-[#B91C1C] dark:bg-[#EF4444] dark:hover:bg-[#DC2626]"
                   >
                     View Order &amp; Respond
                   </Link>

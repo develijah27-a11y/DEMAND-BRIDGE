@@ -17,18 +17,18 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#356AE6] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-page)] disabled:pointer-events-none disabled:opacity-50";
+    "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg font-medium transition-colors duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-page)] disabled:pointer-events-none disabled:opacity-50";
 
   const variants: Record<NonNullable<ButtonProps["variant"]>, string> = {
     primary:
-      "bg-[#356AE6] text-white shadow-[0_4px_14px_rgba(53,106,230,0.28)] hover:bg-[#2656C9] dark:bg-[#4B7FF0] dark:hover:bg-[#356AE6]",
+      "bg-[#DC2626] text-white shadow-[0_3px_10px_rgba(220,38,38,0.22)] hover:bg-[#B91C1C] dark:bg-[#EF4444] dark:hover:bg-[#DC2626]",
     secondary:
-      "bg-[#111827] text-white hover:bg-[#252D3B] dark:bg-[#252D3B] dark:text-[#F4F6FA] dark:hover:bg-[#333D50]",
+      "bg-[#111827] text-white hover:bg-[#1F2937] dark:bg-[#222631] dark:text-[#F9FAFB] dark:hover:bg-[#2E3443]",
     outline:
       "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]",
     ghost:
       "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]",
-    danger: "bg-red-600 text-white hover:bg-red-700 dark:bg-red-600 dark:hover:bg-red-500",
+    danger: "bg-[#991B1B] text-white hover:bg-[#7F1D1D] dark:bg-red-700 dark:hover:bg-red-600",
   };
 
   const sizes: Record<NonNullable<ButtonProps["size"]>, string> = {

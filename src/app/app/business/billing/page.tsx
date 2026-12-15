@@ -93,7 +93,7 @@ export default async function MerchantBillingPage() {
                         />
                         <button
                           type="submit"
-                          className="h-8 rounded bg-[#356AE6] px-2.5 text-xs font-medium text-white dark:bg-[#4B7FF0]"
+                          className="h-8 rounded bg-[#DC2626] px-2.5 text-xs font-medium text-white dark:bg-[#EF4444]"
                         >
                           Submit
                         </button>

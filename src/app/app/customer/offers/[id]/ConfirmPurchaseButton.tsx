@@ -144,10 +144,10 @@ export function ConfirmPurchaseButton({
 
   if (orderPaymentStatus === "held_in_escrow") {
     return (
-      <Card className="border-[#356AE6]/30 bg-[#356AE6]/5 dark:bg-[#4B7FF0]/10">
+      <Card className="border-[#DC2626]/30 bg-[#DC2626]/5 dark:bg-[#EF4444]/10">
         <CardContent className="space-y-4 p-5">
           <div className="flex items-start gap-3">
-            <Lock className="mt-0.5 h-5 w-5 shrink-0 text-[#356AE6] dark:text-[#8FB0FF]" />
+            <Lock className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626] dark:text-[#F87171]" />
             <div>
               <p className="font-semibold text-[var(--text-primary)]">
                 Payment Protected in Escrow ({formatUGX(totalUgx)})
@@ -219,12 +219,12 @@ export function ConfirmPurchaseButton({
       <CardHeader>
         <CardTitle className="flex items-center justify-between text-base">
           <span className="flex items-center gap-2">
-            <Wallet className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
+            <Wallet className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" />
             Pay &amp; Confirm Purchase
           </span>
           <Link
             href="/app/customer/wallet"
-            className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
+            className="text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]"
           >
             Wallet Balance: {formatUGX(walletBalanceUgx)}
           </Link>

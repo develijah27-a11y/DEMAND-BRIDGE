@@ -69,9 +69,9 @@ export default async function AdminWalletPage() {
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <Card className="bg-gradient-to-r from-[#111827] via-[#1E3A8A] to-[#2563EB] text-white">
+        <Card className="border border-[#27272A] bg-[#111827] text-white">
           <CardContent className="p-6">
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+            <p className="text-xs font-semibold uppercase tracking-wider text-red-300">
               Admin / Platform Wallet Balance
             </p>
             <p className="mt-1 text-3xl font-bold tabular-nums">

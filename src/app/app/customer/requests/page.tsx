@@ -32,7 +32,7 @@ export default async function CustomerRequestsPage() {
         </div>
         <Link
           href="/app/customer/requests/new"
-          className="inline-flex h-10 items-center justify-center rounded-lg bg-[#356AE6] px-4 text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
+          className="inline-flex h-10 items-center justify-center rounded-lg bg-[#DC2626] px-4 text-sm font-medium text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
         >
           New Request
         </Link>
@@ -51,7 +51,7 @@ export default async function CustomerRequestsPage() {
             render: (req) => (
               <Link
                 href={`/app/customer/requests/${req.id}`}
-                className="font-medium text-[var(--text-primary)] hover:text-[#356AE6] dark:hover:text-[#8FB0FF]"
+                className="font-medium text-[var(--text-primary)] hover:text-[#DC2626] dark:hover:text-[#F87171]"
               >
                 {req.title}
               </Link>

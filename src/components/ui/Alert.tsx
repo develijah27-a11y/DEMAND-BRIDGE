@@ -20,13 +20,13 @@ export function Alert({
     error:
       "animate-shake border-red-200 bg-red-50/90 text-red-950 dark:border-red-800/60 dark:bg-red-950/40 dark:text-red-100",
     info:
-      "border-[#356AE6]/25 bg-[#356AE6]/5 text-[#111827] dark:border-[#4B7FF0]/40 dark:bg-[#4B7FF0]/10 dark:text-[#F4F6FA]",
+      "border-[#111827]/15 bg-[#111827]/4 text-[#111827] dark:border-white/15 dark:bg-white/5 dark:text-[#F9FAFB]",
   };
 
   const iconColor: Record<AlertVariant, string> = {
     success: "text-emerald-600 dark:text-emerald-400",
-    error: "text-red-600 dark:text-red-400",
-    info: "text-[#356AE6] dark:text-[#8FB0FF]",
+    error: "text-[#DC2626] dark:text-[#EF4444]",
+    info: "text-[#DC2626] dark:text-[#EF4444]",
   };
 
   const Icon =

@@ -1,13 +1,28 @@
 import type { UploadedFileRef } from "@/lib/upload";
 
+export type QuotationPhotoLabel =
+  | "actual_product"
+  | "representative_sample"
+  | "custom_reference";
+
+export const QUOTATION_PHOTO_LABELS: Record<QuotationPhotoLabel, string> = {
+  actual_product: "Actual available product",
+  representative_sample: "Representative sample",
+  custom_reference: "Custom-work reference",
+};
+
+export interface QuotationPhotoRef extends UploadedFileRef {
+  label?: QuotationPhotoLabel;
+}
+
 interface QuotationNotesPayload {
   note?: string;
-  photos?: UploadedFileRef[];
+  photos?: QuotationPhotoRef[];
 }
 
 export function encodeQuotationNotes(
   note: string | null | undefined,
-  photos: UploadedFileRef[] = []
+  photos: QuotationPhotoRef[] = []
 ): string | null {
   const cleanNote = (note ?? "").trim();
   if (photos.length === 0) {
@@ -18,7 +33,7 @@ export function encodeQuotationNotes(
 
 export function parseQuotationNotes(raw: string | null | undefined): {
   note: string;
-  photos: UploadedFileRef[];
+  photos: QuotationPhotoRef[];
 } {
   if (!raw) return { note: "", photos: [] };
   const trimmed = raw.trim();

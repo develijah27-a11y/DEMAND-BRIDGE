@@ -95,7 +95,7 @@ export default async function MerchantOpportunityDetailPage({
             <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 href={`/app/business/quotations/new?leadId=${lead.id}`}
-                className="inline-flex h-11 items-center justify-center rounded-lg bg-[#356AE6] px-5 text-sm font-semibold text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
+                className="inline-flex h-11 items-center justify-center rounded-lg bg-[#DC2626] px-5 text-sm font-semibold text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
               >
                 Send Price Quote
               </Link>

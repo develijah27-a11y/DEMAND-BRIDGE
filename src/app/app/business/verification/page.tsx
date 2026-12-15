@@ -35,7 +35,7 @@ export default async function MerchantVerificationPage({
           action={
             <Link
               href="/app/business/profile"
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#356AE6] px-4 text-sm font-medium text-white hover:bg-[#2656C9]"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#DC2626] px-4 text-sm font-medium text-white hover:bg-[#B91C1C]"
             >
               Go to Business Profile
             </Link>

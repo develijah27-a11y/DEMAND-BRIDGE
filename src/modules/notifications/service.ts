@@ -104,7 +104,7 @@ export async function notify(params: NotifyParams): Promise<void> {
         <div style="padding:24px;">
           <h2 style="margin:0 0 10px; font-size:18px; color:#111827;">${escapeHtml(params.title)}</h2>
           <p style="margin:0 0 20px; font-size:14px; line-height:1.6; color:#4B5563;">${escapeHtml(params.body)}</p>
-          <a href="${escapeHtml(ctaUrl)}" style="display:inline-block; background:#356AE6; color:#FFFFFF; text-decoration:none; font-size:14px; font-weight:600; padding:11px 18px; border-radius:8px;">Open in DemandBridge</a>
+          <a href="${escapeHtml(ctaUrl)}" style="display:inline-block; background:#DC2626; color:#FFFFFF; text-decoration:none; font-size:14px; font-weight:600; padding:11px 18px; border-radius:8px;">Open in DemandBridge</a>
         </div>
         <div style="padding:14px 24px; background:#F8FAFC; border-top:1px solid #E2E7EF; font-size:12px; color:#697586;">
           You received this update from DemandBridge.

@@ -46,7 +46,7 @@ export default async function AdminLocationsPage() {
                 </select>
                 <button
                   type="submit"
-                  className="h-8 rounded bg-[#356AE6] px-3 text-xs font-medium text-white dark:bg-[#4B7FF0]"
+                  className="h-8 rounded bg-[#DC2626] px-3 text-xs font-medium text-white dark:bg-[#EF4444]"
                 >
                   Update
                 </button>

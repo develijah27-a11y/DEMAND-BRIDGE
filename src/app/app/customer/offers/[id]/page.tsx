@@ -4,7 +4,7 @@ import { ArrowLeft, CheckCircle2, MessageSquare, ShieldCheck } from "lucide-reac
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { parseQuotationNotes } from "@/lib/quotation-photos";
+import { parseQuotationNotes, QUOTATION_PHOTO_LABELS } from "@/lib/quotation-photos";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { formatDate, formatUGX } from "@/lib/utils";
@@ -63,7 +63,7 @@ export default async function CustomerOfferDetailPage({
     : [];
 
   const { note, photos } = parseQuotationNotes(quote.additional_notes);
-  let signedPhotoUrls: Array<{ name: string; url: string }> = [];
+  let signedPhotoUrls: Array<{ name: string; label: string; url: string }> = [];
   if (photos.length > 0) {
     const { data: signed } = await admin.storage
       .from("demandbridge-uploads")
@@ -72,8 +72,15 @@ export default async function CustomerOfferDetailPage({
         3600
       );
     signedPhotoUrls = (signed ?? [])
-      .map((s, idx) => (s.signedUrl ? { name: photos[idx]?.file_name || "Product photo", url: s.signedUrl } : null))
-      .filter((x): x is { name: string; url: string } => Boolean(x));
+      .map((s, idx) => {
+        if (!s.signedUrl) return null;
+        const p = photos[idx];
+        const labelText = p?.label
+          ? QUOTATION_PHOTO_LABELS[p.label]
+          : "Actual available product";
+        return { name: p?.file_name || "Product photo", label: labelText, url: s.signedUrl };
+      })
+      .filter((x): x is { name: string; label: string; url: string } => Boolean(x));
   }
 
   const [{ data: conv }, { data: orderPay }, { data: custWallet }, { data: outcome }] = await Promise.all([
@@ -121,7 +128,7 @@ export default async function CustomerOfferDetailPage({
         <div>
           <Link
             href="/app/customer/offers"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Offers Received
           </Link>
@@ -136,7 +143,7 @@ export default async function CustomerOfferDetailPage({
       </div>
 
       {/* Price Summary Banner */}
-      <Card className="border-[#356AE6]/30 bg-gradient-to-r from-[#111827] via-[#1E3A8A] to-[#2563EB] text-white">
+      <Card className="border-[#DC2626]/30 border border-[#27272A] bg-[#111827] text-white">
         <CardContent className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2">
@@ -147,12 +154,12 @@ export default async function CustomerOfferDetailPage({
                 </span>
               ) : null}
             </div>
-            <p className="mt-1 text-xs text-blue-100">
+            <p className="mt-1 text-xs text-gray-300">
               Delivery: {quote.delivery_timeline} · Valid until {formatDate(quote.valid_until)}
             </p>
           </div>
           <div className="sm:text-right">
-            <p className="text-xs uppercase tracking-wider text-blue-200">Total Offer Price</p>
+            <p className="text-xs uppercase tracking-wider text-red-300">Total Offer Price</p>
             <p className="text-3xl font-bold tabular-nums">{formatUGX(quote.total_ugx)}</p>
           </div>
         </CardContent>
@@ -202,11 +209,11 @@ export default async function CustomerOfferDetailPage({
         </CardContent>
       </Card>
 
-      {/* Product Photos (if uploaded by merchant for goods) */}
+      {/* Quotation Photographs */}
       {signedPhotoUrls.length > 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>Product Photos from Seller</CardTitle>
+            <CardTitle>Quotation Photographs from Seller</CardTitle>
           </CardHeader>
           <CardContent className="grid gap-3 sm:grid-cols-2">
             {signedPhotoUrls.map((photo, idx) => (
@@ -215,14 +222,18 @@ export default async function CustomerOfferDetailPage({
                 href={photo.url}
                 target="_blank"
                 rel="noreferrer"
-                className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]"
+                className="group overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={photo.url}
-                  alt={photo.name}
-                  className="h-48 w-full object-cover transition-transform duration-200 hover:scale-[1.02]"
+                  alt={`${photo.label}: ${photo.name}`}
+                  className="h-48 w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                 />
+                <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-xs">
+                  <span className="font-semibold text-[var(--text-primary)]">{photo.label}</span>
+                  <span className="truncate pl-2 text-[var(--text-muted)]">{photo.name}</span>
+                </div>
               </a>
             ))}
           </CardContent>
@@ -230,13 +241,18 @@ export default async function CustomerOfferDetailPage({
       ) : null}
 
       {/* Details & Note */}
-      {(note || quote.description || quote.warranty_terms) ? (
+      {(note || quote.description || quote.warranty_terms || quote.conditions) ? (
         <Card>
           <CardHeader>
-            <CardTitle>Seller Notes &amp; Terms</CardTitle>
+            <CardTitle>Seller Notes, Fulfillment &amp; Terms</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-[var(--text-secondary)]">
             {note || quote.description ? <p>{note || quote.description}</p> : null}
+            {quote.conditions ? (
+              <p className="text-xs text-[var(--text-muted)]">
+                <strong>Fulfillment:</strong> {quote.conditions}
+              </p>
+            ) : null}
             {quote.warranty_terms ? (
               <p className="text-xs text-[var(--text-muted)]">
                 <strong>Warranty:</strong> {quote.warranty_terms}
@@ -262,14 +278,22 @@ export default async function CustomerOfferDetailPage({
                   </p>
                 </div>
               </div>
-              {conv ? (
+              <div className="flex flex-wrap gap-2">
                 <Link
-                  href={`/app/customer/messages/${conv.id}`}
-                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#356AE6] px-4 text-sm font-medium text-white hover:bg-[#2656C9]"
+                  href="/app/customer/orders"
+                  className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg border border-emerald-600/30 bg-white px-4 text-sm font-medium text-emerald-800 hover:bg-emerald-50 dark:bg-emerald-950/60 dark:text-emerald-200"
                 >
-                  <MessageSquare className="h-4 w-4" /> Chat with Seller
+                  Schedule Pickup / Delivery
                 </Link>
-              ) : null}
+                {conv ? (
+                  <Link
+                    href={`/app/customer/messages/${conv.id}`}
+                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#DC2626] px-4 text-sm font-medium text-white hover:bg-[#B91C1C]"
+                  >
+                    <MessageSquare className="h-4 w-4" /> Chat with Seller
+                  </Link>
+                ) : null}
+              </div>
             </CardContent>
           </Card>
 

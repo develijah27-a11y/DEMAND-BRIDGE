@@ -4,8 +4,14 @@ import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera, Plus, Trash2 } from "lucide-react";
 import { submitQuotationAction } from "@/modules/quotations/actions";
-import { uploadValidatedFile, type UploadedFileRef } from "@/lib/upload";
-import { encodeQuotationNotes } from "@/lib/quotation-photos";
+import { uploadValidatedFile } from "@/lib/upload";
+import { runSafeSubmission } from "@/lib/submission";
+import {
+  encodeQuotationNotes,
+  QUOTATION_PHOTO_LABELS,
+  type QuotationPhotoLabel,
+  type QuotationPhotoRef,
+} from "@/lib/quotation-photos";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
@@ -60,6 +66,9 @@ export function QuotationBuilder({
 
   const [title, setTitle] = useState(defaultTitle ? `Offer: ${defaultTitle}` : "Price Quote");
   const [description, setDescription] = useState("");
+  const [fulfillmentTerms, setFulfillmentTerms] = useState(
+    "Delivery or Shop Pickup available"
+  );
   const [includeDeliveryFee, setIncludeDeliveryFee] = useState(false);
   const [deliveryFee, setDeliveryFee] = useState("0");
   const [includeLabourFee, setIncludeLabourFee] = useState(isService);
@@ -74,7 +83,10 @@ export function QuotationBuilder({
   );
   const [showExtra, setShowExtra] = useState(false);
   const [warranty, setWarranty] = useState("");
-  const [photos, setPhotos] = useState<UploadedFileRef[]>([]);
+  const [photoLabel, setPhotoLabel] = useState<QuotationPhotoLabel>(
+    isService ? "custom_reference" : "actual_product"
+  );
+  const [photos, setPhotos] = useState<QuotationPhotoRef[]>([]);
   const [uploading, setUploading] = useState(false);
   const [items, setItems] = useState<LineItem[]>([
     { item_name: defaultTitle || "", description: "", quantity: 1, unit: "unit", unit_price_ugx: 0 },
@@ -89,6 +101,7 @@ export function QuotationBuilder({
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (loading || uploading) return;
     if (total <= 0) {
       const msg = "Please enter your price for at least one item before sending.";
       setError(msg);
@@ -100,34 +113,39 @@ export function QuotationBuilder({
     setError(null);
 
     try {
-      const res = await submitQuotationAction({
-        lead_id: leadId,
-        title,
-        description: description.trim() || `${items.map((i) => i.item_name).join(", ")}`,
-        delivery_fee_ugx: effectiveDeliveryFee,
-        labour_fee_ugx: effectiveLabourFee,
-        availability_summary: isService ? "Available as scheduled" : "In stock / Ready",
-        delivery_timeline: deliveryTimeline,
-        warranty_terms: warranty.trim() || null,
-        conditions: null,
-        additional_notes: encodeQuotationNotes(description, isService ? [] : photos),
-        valid_until: validUntil,
-        items,
-      });
+      const outcome = await runSafeSubmission(() =>
+        submitQuotationAction({
+          lead_id: leadId,
+          title,
+          description: description.trim() || `${items.map((i) => i.item_name).join(", ")}`,
+          delivery_fee_ugx: effectiveDeliveryFee,
+          labour_fee_ugx: effectiveLabourFee,
+          availability_summary: isService ? "Available as scheduled" : "In stock / Ready",
+          delivery_timeline: deliveryTimeline,
+          warranty_terms: warranty.trim() || null,
+          conditions: fulfillmentTerms,
+          additional_notes: encodeQuotationNotes(description, photos),
+          valid_until: validUntil,
+          items,
+        })
+      );
 
-      if (!res.ok) {
-        setError(res.error);
-        toast.error("Could not send price quote", res.error);
+      if (outcome.status === "offline" || outcome.status === "outcome_unknown") {
+        setError(outcome.error ?? "Connection issue.");
+        toast.info("Check status", outcome.error);
         return;
       }
 
-      toast.success("Price quote sent!", "The customer can now review your offer and confirm purchase.");
+      if (outcome.status !== "success") {
+        const msg = outcome.error ?? "Could not send quotation.";
+        setError(msg);
+        toast.error("Could not send price quote", msg);
+        return;
+      }
+
+      toast.success("Price quote sent!", "The customer can now review your offer and accept it.");
       router.push("/app/business/quotations");
       router.refresh();
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to send price quote.";
-      setError(msg);
-      toast.error("Submission failed", msg);
     } finally {
       setLoading(false);
     }
@@ -136,7 +154,7 @@ export function QuotationBuilder({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Enter Your Price &amp; Delivery Time</CardTitle>
+        <CardTitle>Enter Your Price &amp; Delivery Terms</CardTitle>
       </CardHeader>
       <CardContent>
         {error ? (
@@ -173,7 +191,10 @@ export function QuotationBuilder({
             </div>
 
             {items.map((item, idx) => (
-              <div key={idx} className="grid gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-3 sm:grid-cols-12">
+              <div
+                key={idx}
+                className="grid gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-3 sm:grid-cols-12"
+              >
                 <div className="sm:col-span-5">
                   <FieldLabel htmlFor={`item-name-${idx}`}>Product or service</FieldLabel>
                   <Input
@@ -236,77 +257,114 @@ export function QuotationBuilder({
             ))}
           </div>
 
-          {/* Product Photos — Only for Goods (not services) */}
-          {!isService ? (
-            <div className="rounded-xl border border-[var(--border-subtle)] p-4 space-y-2.5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <p className="text-sm font-medium text-[var(--text-primary)]">
-                    Product Photos (Optional)
-                  </p>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Add up to 4 real photos of the product so the customer can see what they are buying.
-                  </p>
-                </div>
-                <label
-                  htmlFor="quote-photos"
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-                >
-                  <Camera className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
-                  <span>{uploading ? "Uploading..." : "Add Photo"}</span>
-                </label>
-                <input
-                  id="quote-photos"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  disabled={uploading || photos.length >= 4}
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    setUploading(true);
-                    setError(null);
-                    try {
-                      const uploaded = await uploadValidatedFile(file, "quotation_photo");
-                      setPhotos((prev) => [...prev.slice(0, 3), uploaded]);
-                      toast.success("Photo added", `${uploaded.file_name} attached to your offer.`);
-                    } catch (err) {
-                      const msg = err instanceof Error ? err.message : "Photo upload failed.";
-                      setError(msg);
-                      toast.error("Upload failed", msg);
-                    } finally {
-                      setUploading(false);
-                      e.target.value = "";
-                    }
-                  }}
-                  className="sr-only"
-                />
-              </div>
+          {/* Labeled Photos — Products & Services */}
+          <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] p-4">
+            <div>
+              <p className="text-sm font-medium text-[var(--text-primary)]">
+                Quotation Photographs (Optional, up to 6)
+              </p>
+              <p className="text-xs text-[var(--text-muted)]">
+                Label each photo clearly so the customer knows if it is the exact stock, a sample, or past work.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Select
+                aria-label="Photo label"
+                value={photoLabel}
+                onChange={(e) => setPhotoLabel(e.target.value as QuotationPhotoLabel)}
+                className="sm:w-64"
+              >
+                <option value="actual_product">{QUOTATION_PHOTO_LABELS.actual_product}</option>
+                <option value="representative_sample">{QUOTATION_PHOTO_LABELS.representative_sample}</option>
+                <option value="custom_reference">{QUOTATION_PHOTO_LABELS.custom_reference}</option>
+              </Select>
+              <label
+                htmlFor="quote-photos"
+                className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+              >
+                <Camera className="h-4 w-4 text-[#DC2626] dark:text-[#EF4444]" />
+                <span>{uploading ? "Uploading..." : "Add Photo"}</span>
+              </label>
+              <input
+                id="quote-photos"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                disabled={uploading || photos.length >= 6}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setUploading(true);
+                  setError(null);
+                  try {
+                    const uploaded = await uploadValidatedFile(file, "quotation_photo");
+                    setPhotos((prev) => [...prev.slice(0, 5), { ...uploaded, label: photoLabel }]);
+                    toast.success("Photo added", `${uploaded.file_name} (${QUOTATION_PHOTO_LABELS[photoLabel]})`);
+                  } catch (err) {
+                    const msg = err instanceof Error ? err.message : "Photo upload failed.";
+                    setError(msg);
+                    toast.error("Upload failed", msg);
+                  } finally {
+                    setUploading(false);
+                    e.target.value = "";
+                  }
+                }}
+                className="sr-only"
+              />
+            </div>
 
-              {photos.length > 0 ? (
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {photos.map((p, i) => (
-                    <span
-                      key={`${p.storage_path}-${i}`}
-                      className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-2.5 py-1.5 text-xs text-[var(--text-primary)]"
-                    >
-                      {p.file_name}
+            {photos.length > 0 ? (
+              <div className="space-y-2 pt-1">
+                {photos.map((p, i) => (
+                  <div
+                    key={`${p.storage_path}-${i}`}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-xs text-[var(--text-primary)]"
+                  >
+                    <span className="truncate font-medium">{p.file_name}</span>
+                    <div className="flex items-center gap-2">
+                      <select
+                        aria-label={`Label for ${p.file_name}`}
+                        value={p.label ?? "actual_product"}
+                        onChange={(e) => {
+                          const next = [...photos];
+                          next[i] = { ...next[i], label: e.target.value as QuotationPhotoLabel };
+                          setPhotos(next);
+                        }}
+                        className="h-7 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-xs"
+                      >
+                        <option value="actual_product">{QUOTATION_PHOTO_LABELS.actual_product}</option>
+                        <option value="representative_sample">{QUOTATION_PHOTO_LABELS.representative_sample}</option>
+                        <option value="custom_reference">{QUOTATION_PHOTO_LABELS.custom_reference}</option>
+                      </select>
                       <button
                         type="button"
                         onClick={() => setPhotos((prev) => prev.filter((_, idx) => idx !== i))}
-                        className="text-red-600 hover:underline dark:text-red-400"
+                        className="font-medium text-red-600 hover:underline dark:text-red-400"
                       >
-                        ×
+                        Remove
                       </button>
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
 
-          {/* Optional Delivery & Labour Fees */}
+          {/* Fulfillment & Optional Delivery / Labour Fees */}
+          <div>
+            <FieldLabel htmlFor="fulfillment-terms">Pickup / Delivery Options</FieldLabel>
+            <Select
+              id="fulfillment-terms"
+              value={fulfillmentTerms}
+              onChange={(e) => setFulfillmentTerms(e.target.value)}
+            >
+              <option value="Delivery or Shop Pickup available">Delivery or Shop Pickup available</option>
+              <option value="Delivery only">Delivery only</option>
+              <option value="Shop pickup only">Shop pickup only</option>
+            </Select>
+          </div>
+
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-[var(--border-subtle)] p-3.5 space-y-2">
+            <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-3.5">
               <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
                 <input
                   type="checkbox"
@@ -331,7 +389,7 @@ export function QuotationBuilder({
               ) : null}
             </div>
 
-            <div className="rounded-xl border border-[var(--border-subtle)] p-3.5 space-y-2">
+            <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-3.5">
               <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
                 <input
                   type="checkbox"
@@ -401,10 +459,10 @@ export function QuotationBuilder({
 
           {/* Short Note */}
           <div>
-            <FieldLabel htmlFor="qdesc">Short Note to Customer (Optional)</FieldLabel>
+            <FieldLabel htmlFor="qdesc">Specifications &amp; Notes (Optional)</FieldLabel>
             <Textarea
               id="qdesc"
-              placeholder="Any extra details, e.g. brand condition, pickup shop location, or what is included."
+              placeholder="Brand, model, condition, pickup location, or what is included."
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
@@ -415,7 +473,7 @@ export function QuotationBuilder({
             <button
               type="button"
               onClick={() => setShowExtra((v) => !v)}
-              className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
+              className="text-xs font-medium text-[#DC2626] hover:underline dark:text-[#EF4444]"
             >
               {showExtra ? "Hide extra fields" : "+ Edit offer title or warranty (optional)"}
             </button>
@@ -438,14 +496,14 @@ export function QuotationBuilder({
             ) : null}
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-[#356AE6]/25 bg-[#356AE6]/5 p-4 dark:bg-[#4B7FF0]/10">
+          <div className="flex items-center justify-between rounded-xl border border-[#DC2626]/20 bg-[#DC2626]/5 p-4 dark:bg-[#EF4444]/10">
             <span className="text-sm font-medium text-[var(--text-secondary)]">Total Price to Customer</span>
             <span className="text-2xl font-bold tabular-nums text-[var(--text-primary)]">
               {formatUGX(total)}
             </span>
           </div>
 
-          <Button type="submit" loading={loading || uploading} className="w-full h-11 text-sm font-semibold">
+          <Button type="submit" loading={loading || uploading} className="h-11 w-full text-sm font-semibold">
             Send Price Quote to Customer
           </Button>
         </form>

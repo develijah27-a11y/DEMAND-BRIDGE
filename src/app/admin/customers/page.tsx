@@ -41,7 +41,7 @@ export default async function AdminCustomersPage() {
             header: "User",
             render: (c) => (
               <Link href={`/admin/customers/${c.id}`} className="block group">
-                <p className="font-medium text-[var(--text-primary)] group-hover:text-[#356AE6] dark:group-hover:text-[#8FB0FF]">
+                <p className="font-medium text-[var(--text-primary)] group-hover:text-[#DC2626] dark:group-hover:text-[#F87171]">
                   {c.full_name || "Unnamed User"}
                 </p>
                 <p className="text-xs text-[var(--text-muted)]">{c.email}</p>
@@ -84,7 +84,7 @@ export default async function AdminCustomersPage() {
               <div className="flex items-center justify-end gap-2">
                 <Link
                   href={`/admin/customers/${c.id}`}
-                  className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[#356AE6] hover:bg-[var(--bg-subtle)] dark:text-[#8FB0FF]"
+                  className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[#DC2626] hover:bg-[var(--bg-subtle)] dark:text-[#F87171]"
                 >
                   Details
                 </Link>

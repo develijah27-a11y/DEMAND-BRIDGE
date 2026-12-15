@@ -50,7 +50,7 @@ export default async function MerchantNotificationsPage() {
       ) : (
         <div className="space-y-3">
           {list.map((n) => (
-            <Card key={n.id} className={!n.read_at ? "border-[#356AE6]/40" : ""}>
+            <Card key={n.id} className={!n.read_at ? "border-[#DC2626]/40" : ""}>
               <CardContent className="p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -64,7 +64,7 @@ export default async function MerchantNotificationsPage() {
                   {n.action_url ? (
                     <Link
                       href={n.action_url}
-                      className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
+                      className="text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]"
                     >
                       View details →
                     </Link>

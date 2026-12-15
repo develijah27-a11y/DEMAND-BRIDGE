@@ -48,7 +48,7 @@ export default async function AdminVerificationPage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <Link
                           href={`/admin/businesses/${biz.id}`}
-                          className="text-base font-semibold text-[var(--text-primary)] hover:text-[#356AE6]"
+                          className="text-base font-semibold text-[var(--text-primary)] hover:text-[#DC2626]"
                         >
                           {biz.name}
                         </Link>
@@ -73,7 +73,7 @@ export default async function AdminVerificationPage() {
                     >
                       <button
                         type="submit"
-                        className="whitespace-nowrap rounded-lg bg-[#356AE6] px-4 py-2 text-xs font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
+                        className="whitespace-nowrap rounded-lg bg-[#DC2626] px-4 py-2 text-xs font-medium text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
                       >
                         Approve &amp; Activate
                       </button>

@@ -21,6 +21,7 @@ import {
   Receipt,
   CreditCard,
   Wallet,
+  ClipboardCheck,
   ShieldCheck,
   Users,
   Building2,
@@ -59,6 +60,7 @@ const ICON_MAP = {
   billing: Receipt,
   subscription: CreditCard,
   wallet: Wallet,
+  orders: ClipboardCheck,
   verification: ShieldCheck,
   users: Users,
   building: Building2,
@@ -184,7 +186,7 @@ export function AppShell({
     <div className="flex min-h-svh bg-[var(--bg-page)]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[#356AE6] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[#DC2626] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
       >
         Skip to main content
       </a>
@@ -201,9 +203,9 @@ export function AppShell({
             {!collapsed ? (
               <div className="min-w-0">
                 <span className="block truncate text-sm font-bold tracking-tight text-white">
-                  Demand<span className="text-[#F59E0B]">Bridge</span>
+                  Demand<span className="text-[#EF4444]">Bridge</span>
                 </span>
-                <span className="block text-[10px] font-medium uppercase tracking-wider text-[#A9B9D4]">
+                <span className="block text-[10px] font-medium uppercase tracking-wider text-[#9CA3AF]">
                   {portalLabel}
                 </span>
               </div>
@@ -224,7 +226,7 @@ export function AppShell({
           <div className="px-3 pt-4">
             <Link
               href={primaryAction.href}
-              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#356AE6] px-3 text-xs font-medium text-white transition-colors hover:bg-[#2656C9]"
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#DC2626] px-3 text-xs font-medium text-white transition-colors hover:bg-[#B91C1C]"
             >
               <PlusCircle className="h-3.5 w-3.5" />
               {primaryAction.label}
@@ -245,7 +247,7 @@ export function AppShell({
                 className={cn(
                   "group flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium transition-colors duration-150",
                   active
-                    ? "bg-[#356AE6] text-white shadow-xs"
+                    ? "bg-[#DC2626] text-white shadow-xs"
                     : "text-[#A9B9D4] hover:bg-white/8 hover:text-white",
                   collapsed && "justify-center px-2"
                 )}
@@ -258,7 +260,7 @@ export function AppShell({
                   <span
                     className={cn(
                       "rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums",
-                      active ? "bg-white/20 text-white" : "bg-[#356AE6] text-white"
+                      active ? "bg-white/20 text-white" : "bg-[#DC2626] text-white"
                     )}
                   >
                     {item.badgeCount}
@@ -297,7 +299,7 @@ export function AppShell({
             <Link href="/" className="flex items-center gap-2">
               <BrandMark className="h-7 w-7" />
               <span className="text-sm font-bold text-[var(--text-primary)]">
-                Demand<span className="text-[#F59E0B]">Bridge</span>
+                Demand<span className="text-[#DC2626] dark:text-[#EF4444]">Bridge</span>
               </span>
             </Link>
             <span className="rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
@@ -311,7 +313,7 @@ export function AppShell({
             {primaryAction ? (
               <Link
                 href={primaryAction.href}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#356AE6] px-3 text-xs font-medium text-white hover:bg-[#2656C9] lg:hidden"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#DC2626] px-3 text-xs font-medium text-white hover:bg-[#B91C1C] lg:hidden"
               >
                 <PlusCircle className="h-3.5 w-3.5" />
                 <span>{primaryAction.label}</span>
@@ -367,7 +369,7 @@ export function AppShell({
                     className={cn(
                       "flex items-center justify-between rounded-lg px-3 py-2.5 text-xs font-medium",
                       active
-                        ? "bg-[#356AE6] text-white"
+                        ? "bg-[#DC2626] text-white"
                         : "text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
                     )}
                   >
@@ -418,7 +420,7 @@ export function AppShell({
                 className={cn(
                   "flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors duration-150",
                   active
-                    ? "bg-[#356AE6]/12 text-[#356AE6] dark:bg-[#4B7FF0]/20 dark:text-[#8FB0FF]"
+                    ? "bg-[#DC2626]/12 text-[#DC2626] dark:bg-[#EF4444]/20 dark:text-[#F87171]"
                     : "text-[var(--text-secondary)]"
                 )}
               >
@@ -433,7 +435,7 @@ export function AppShell({
             className={cn(
               "flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl px-1 py-1.5 text-[10px] font-medium transition-colors duration-150",
               moreOpen
-                ? "bg-[#356AE6]/12 text-[#356AE6] dark:bg-[#4B7FF0]/20 dark:text-[#8FB0FF]"
+                ? "bg-[#DC2626]/12 text-[#DC2626] dark:bg-[#EF4444]/20 dark:text-[#F87171]"
                 : "text-[var(--text-secondary)]"
             )}
           >

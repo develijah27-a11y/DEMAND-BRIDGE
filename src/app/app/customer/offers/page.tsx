@@ -25,11 +25,19 @@ export default async function CustomerOffersPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Offers Received</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Compare prices and verified buyer trust ratings, then confirm your purchase directly.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Quotations Received</h1>
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+            Compare formal quotations, photos, and verified seller ratings, then accept one to create an order.
+          </p>
+        </div>
+        <Link
+          href="/app/customer/orders"
+          className="inline-flex h-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+        >
+          View My Orders →
+        </Link>
       </div>
 
       {list.length === 0 ? (
@@ -46,7 +54,7 @@ export default async function CustomerOffersPage() {
             } | null;
             const trust = trustMap[q.business_id];
             return (
-              <Card key={q.id} className="transition-colors hover:border-[#356AE6]/40">
+              <Card key={q.id} className="transition-colors hover:border-[#DC2626]/40">
                 <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -69,7 +77,7 @@ export default async function CustomerOffersPage() {
                         <Badge tone="success">Verified Seller</Badge>
                       ) : null}
                       {trust && trust.reviewCount > 0 && trust.avgRating !== null ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-500/20 dark:text-red-400">
                           <Star className="h-3 w-3 fill-current" />
                           {trust.avgRating} ({trust.reviewCount})
                         </span>
@@ -97,7 +105,7 @@ export default async function CustomerOffersPage() {
                     </div>
                     <Link
                       href={`/app/customer/offers/${q.id}`}
-                      className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#356AE6] px-4 text-sm font-semibold text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
+                      className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
                     >
                       {q.status === "selected" ? "View Purchase" : "Review & Confirm"}
                     </Link>

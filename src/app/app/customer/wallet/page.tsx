@@ -41,17 +41,17 @@ export default async function CustomerWalletPage() {
         </p>
       </div>
 
-      <Card className="bg-gradient-to-r from-[#111827] via-[#1E3A8A] to-[#2563EB] text-white">
+      <Card className="border border-[#27272A] bg-[#111827] text-white">
         <CardContent className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+            <p className="text-xs font-semibold uppercase tracking-wider text-red-300">
               Available Wallet Balance
             </p>
             <p className="mt-1 text-3xl font-bold tabular-nums">
               {formatUGX(wallet?.available_balance_ugx ?? 0)}
             </p>
           </div>
-          <p className="max-w-xs text-xs text-blue-100">
+          <p className="max-w-xs text-xs text-gray-300">
             When you pay for an order, your money is protected in Escrow until you confirm delivery.
           </p>
         </CardContent>

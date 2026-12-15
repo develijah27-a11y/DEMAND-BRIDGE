@@ -46,7 +46,7 @@ export default async function OwnerDashboardPage() {
 
   const accents = [
     "border-t-emerald-500",
-    "border-t-[#356AE6]",
+    "border-t-[#DC2626]",
     "border-t-indigo-500",
     "border-t-[#F59E0B]",
     "border-t-rose-500",
@@ -57,14 +57,14 @@ export default async function OwnerDashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="rounded-2xl bg-gradient-to-r from-[#0B1120] via-[#1E3A8A] to-[#2563EB] p-6 text-white shadow-[0_14px_34px_-12px_rgba(37,99,235,0.45)]">
-        <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+      <div className="rounded-2xl border border-[#27272A] bg-[#111827] p-6 text-white shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-wider text-red-400">
           Executive Suite
         </p>
         <h1 className="mt-1 text-2xl font-bold tracking-tight">
           Platform Owner Control Centre
         </h1>
-        <p className="mt-1 text-sm text-blue-100">
+        <p className="mt-1 text-sm text-gray-300">
           Live commercial revenue, subscriptions, qualified leads, and conversion metrics from PostgreSQL.
         </p>
       </div>

@@ -7,6 +7,7 @@ import { toActionError, AppError, type ActionResult } from "@/lib/errors";
 import { notify, notifyAdminsAndOwners } from "@/modules/notifications/service";
 import { writeAuditLog } from "@/modules/audit/logger";
 import { trackPlatformEvent } from "@/modules/analytics/events";
+import { ensureOrderFromQuotation } from "@/modules/orders/actions";
 import { formatUGX } from "@/lib/utils";
 
 export interface WalletRow {
@@ -156,6 +157,17 @@ export async function verifyCustomerTopupAction(
     }
 
     if (decision === "completed") {
+      const { data: claimed } = await admin
+        .from("wallet_transactions")
+        .update({ status: "completed" })
+        .eq("id", txId)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
+      if (!claimed) {
+        throw new AppError("This top-up has already been processed.", "CONFLICT", 409);
+      }
+
       const { data: wallet } = await admin
         .from("wallets")
         .select("id, available_balance_ugx, profile_id")
@@ -171,7 +183,7 @@ export async function verifyCustomerTopupAction(
 
       await admin
         .from("wallet_transactions")
-        .update({ status: "completed", balance_after_ugx: nextBalance })
+        .update({ balance_after_ugx: nextBalance })
         .eq("id", txId);
 
       if (wallet.profile_id) {
@@ -184,10 +196,16 @@ export async function verifyCustomerTopupAction(
         });
       }
     } else {
-      await admin
+      const { data: claimed } = await admin
         .from("wallet_transactions")
         .update({ status: "failed" })
-        .eq("id", txId);
+        .eq("id", txId)
+        .eq("status", "pending")
+        .select("id")
+        .maybeSingle();
+      if (!claimed) {
+        throw new AppError("This top-up has already been processed.", "CONFLICT", 409);
+      }
     }
 
     await writeAuditLog({
@@ -218,7 +236,7 @@ export async function payForOfferAction(params: {
 
     const { data: quote } = await admin
       .from("quotations")
-      .select("id, request_id, business_id, lead_id, total_ugx, title")
+      .select("id, request_id, business_id, lead_id, total_ugx, delivery_fee_ugx, delivery_timeline, availability_summary, warranty_terms, title")
       .eq("id", params.quotationId)
       .single();
 
@@ -251,19 +269,32 @@ export async function payForOfferAction(params: {
 
     if (params.paymentMethod === "wallet") {
       const customerWallet = await ensureCustomerWallet(auth.userId);
-      if (Number(customerWallet.available_balance_ugx) < gross) {
+      const currentCustBalance = Number(customerWallet.available_balance_ugx);
+      if (currentCustBalance < gross) {
         throw new AppError(
-          `Insufficient wallet balance (${formatUGX(customerWallet.available_balance_ugx)}). Please top up your wallet or pay via MTN MoMo / Airtel Money.`,
+          `Insufficient wallet balance (${formatUGX(currentCustBalance)}). Please top up your wallet or pay via MTN MoMo / Airtel Money.`,
           "INSUFFICIENT_FUNDS",
           402
         );
       }
 
-      const nextCustBalance = Number(customerWallet.available_balance_ugx) - gross;
-      await admin
+      const nextCustBalance = currentCustBalance - gross;
+      const { data: debited } = await admin
         .from("wallets")
         .update({ available_balance_ugx: nextCustBalance, updated_at: new Date().toISOString() })
-        .eq("id", customerWallet.id);
+        .eq("id", customerWallet.id)
+        .eq("available_balance_ugx", currentCustBalance)
+        .gte("available_balance_ugx", gross)
+        .select("id")
+        .maybeSingle();
+
+      if (!debited) {
+        throw new AppError(
+          "Your wallet balance changed while processing. Refresh and try again.",
+          "CONFLICT",
+          409
+        );
+      }
 
       await admin.from("wallet_transactions").insert({
         wallet_id: customerWallet.id,
@@ -326,16 +357,37 @@ export async function payForOfferAction(params: {
         .in("status", ["submitted", "viewed", "shortlisted"]);
       await admin.from("purchase_requests").update({ status: "selected" }).eq("id", quote.request_id);
       await admin.from("leads").update({ contact_unlocked: true }).eq("id", quote.lead_id);
-      await admin.from("conversations").upsert(
-        {
-          request_id: quote.request_id,
-          lead_id: quote.lead_id,
-          customer_id: auth.userId,
-          business_id: quote.business_id,
-          is_active: true,
+      const { data: conv } = await admin
+        .from("conversations")
+        .upsert(
+          {
+            request_id: quote.request_id,
+            lead_id: quote.lead_id,
+            customer_id: auth.userId,
+            business_id: quote.business_id,
+            is_active: true,
+          },
+          { onConflict: "lead_id" }
+        )
+        .select("id")
+        .maybeSingle<{ id: string }>();
+
+      await ensureOrderFromQuotation({
+        admin,
+        quotationId: quote.id,
+        requestId: quote.request_id,
+        leadId: quote.lead_id,
+        customerId: auth.userId,
+        businessId: quote.business_id,
+        conversationId: conv?.id ?? null,
+        acceptedTotalUgx: gross,
+        acceptedDeliveryFeeUgx: Number(quote.delivery_fee_ugx ?? 0),
+        acceptedTermsSnapshot: {
+          delivery_timeline: quote.delivery_timeline,
+          availability_summary: quote.availability_summary,
+          warranty_terms: quote.warranty_terms,
         },
-        { onConflict: "lead_id" }
-      );
+      });
 
       const { data: biz } = await admin
         .from("businesses")
@@ -348,11 +400,13 @@ export async function payForOfferAction(params: {
           eventType: "OFFER_SELECTED",
           title: "Customer paid into Escrow!",
           body: `${formatUGX(gross)} is secured in escrow for "${req.title}". Deliver to receive ${formatUGX(merchantNet)} in your wallet.`,
-          actionUrl: "/app/business/wallet",
+          actionUrl: "/app/business/orders",
         });
       }
 
       revalidatePath(`/app/customer/offers/${quote.id}`);
+      revalidatePath("/app/customer/orders");
+      revalidatePath("/app/business/orders");
       revalidatePath("/app/customer/wallet");
       revalidatePath("/app/business/wallet");
       return { ok: true, data: { status: "held_in_escrow" } };
@@ -415,11 +469,23 @@ export async function verifyOrderPaymentAction(
     }
 
     if (decision === "held_in_escrow") {
+      const now = new Date().toISOString();
+      const { data: claimed } = await admin
+        .from("order_payments")
+        .update({ status: "held_in_escrow", paid_at: now, updated_at: now })
+        .eq("id", op.id)
+        .eq("status", "pending_verification")
+        .select("id")
+        .maybeSingle();
+      if (!claimed) {
+        throw new AppError("Payment is no longer pending verification.", "CONFLICT", 409);
+      }
+
       const merchantWallet = await ensureMerchantWallet(op.business_id);
       const nextEscrow = Number(merchantWallet.escrow_balance_ugx) + Number(op.merchant_net_ugx);
       await admin
         .from("wallets")
-        .update({ escrow_balance_ugx: nextEscrow, updated_at: new Date().toISOString() })
+        .update({ escrow_balance_ugx: nextEscrow, updated_at: now })
         .eq("id", merchantWallet.id);
 
       const reqTitle = (op.purchase_requests as { title?: string } | null)?.title ?? "Customer Order";
@@ -439,26 +505,37 @@ export async function verifyOrderPaymentAction(
         created_by: auth.userId,
       });
 
-      const now = new Date().toISOString();
-      await admin
-        .from("order_payments")
-        .update({ status: "held_in_escrow", paid_at: now, updated_at: now })
-        .eq("id", op.id);
-
       await admin.from("quotations").update({ status: "selected", selected_at: now }).eq("id", op.quotation_id);
       await admin.from("purchase_requests").update({ status: "selected" }).eq("id", op.request_id);
+      let convId: string | null = null;
       if (leadId) {
         await admin.from("leads").update({ contact_unlocked: true }).eq("id", leadId);
-        await admin.from("conversations").upsert(
-          {
-            request_id: op.request_id,
-            lead_id: leadId,
-            customer_id: op.customer_id,
-            business_id: op.business_id,
-            is_active: true,
-          },
-          { onConflict: "lead_id" }
-        );
+        const { data: conv } = await admin
+          .from("conversations")
+          .upsert(
+            {
+              request_id: op.request_id,
+              lead_id: leadId,
+              customer_id: op.customer_id,
+              business_id: op.business_id,
+              is_active: true,
+            },
+            { onConflict: "lead_id" }
+          )
+          .select("id")
+          .maybeSingle<{ id: string }>();
+        convId = conv?.id ?? null;
+
+        await ensureOrderFromQuotation({
+          admin,
+          quotationId: op.quotation_id,
+          requestId: op.request_id,
+          leadId,
+          customerId: op.customer_id,
+          businessId: op.business_id,
+          conversationId: convId,
+          acceptedTotalUgx: Number(op.gross_amount_ugx),
+        });
       }
 
       const { data: biz } = await admin
@@ -472,14 +549,20 @@ export async function verifyOrderPaymentAction(
           eventType: "OFFER_SELECTED",
           title: "Payment verified in Escrow",
           body: `${formatUGX(op.gross_amount_ugx)} verified for "${reqTitle}". Deliver to unlock ${formatUGX(op.merchant_net_ugx)}.`,
-          actionUrl: "/app/business/wallet",
+          actionUrl: "/app/business/orders",
         });
       }
     } else {
-      await admin
+      const { data: claimed } = await admin
         .from("order_payments")
         .update({ status: "refunded", updated_at: new Date().toISOString() })
-        .eq("id", op.id);
+        .eq("id", op.id)
+        .eq("status", "pending_verification")
+        .select("id")
+        .maybeSingle();
+      if (!claimed) {
+        throw new AppError("Payment is no longer pending verification.", "CONFLICT", 409);
+      }
     }
 
     revalidatePath("/admin/wallet");
@@ -517,6 +600,18 @@ async function executeEscrowRelease(params: {
     : op.purchase_requests;
   const quoteObj = Array.isArray(op.quotations) ? op.quotations[0] : op.quotations;
   const reqTitle = reqObj?.title ?? "Order";
+
+  const { data: claimedRelease } = await admin
+    .from("order_payments")
+    .update({ status: "released_to_merchant", released_at: now, updated_at: now })
+    .eq("id", op.id)
+    .in("status", ["held_in_escrow", "disputed"])
+    .select("id")
+    .maybeSingle();
+
+  if (!claimedRelease) {
+    throw new AppError("Order funds have already been released or refunded.", "CONFLICT", 409);
+  }
 
   // 1. Release net amount to Merchant Wallet
   const merchantWallet = await ensureMerchantWallet(op.business_id);
@@ -570,11 +665,15 @@ async function executeEscrowRelease(params: {
     created_by: actorId,
   });
 
-  // 3. Mark order payment, lead, request, and outcome complete
-  await admin
-    .from("order_payments")
-    .update({ status: "released_to_merchant", released_at: now, updated_at: now })
-    .eq("id", op.id);
+  // 3. Mark lead, request, order, and outcome complete
+  try {
+    await admin
+      .from("orders")
+      .update({ status: "completed", updated_at: now })
+      .eq("quotation_id", op.quotation_id);
+  } catch {
+    // Migration 0015 optional
+  }
 
   if (quoteObj?.lead_id) {
     await admin.from("leads").update({ status: "won", won_at: now }).eq("id", quoteObj.lead_id);
@@ -678,15 +777,24 @@ export async function requestMerchantPayoutAction(params: {
     if (!biz) throw new AppError("Business profile not found.", "NOT_FOUND", 404);
 
     const wallet = await ensureMerchantWallet(biz.id);
-    if (Number(wallet.available_balance_ugx) < amount) {
+    const currentBalance = Number(wallet.available_balance_ugx);
+    if (currentBalance < amount) {
       throw new AppError("Requested amount exceeds your available wallet balance.", "INSUFFICIENT_FUNDS", 402);
     }
 
-    const nextBalance = Number(wallet.available_balance_ugx) - amount;
-    await admin
+    const nextBalance = currentBalance - amount;
+    const { data: debited } = await admin
       .from("wallets")
       .update({ available_balance_ugx: nextBalance, updated_at: new Date().toISOString() })
-      .eq("id", wallet.id);
+      .eq("id", wallet.id)
+      .eq("available_balance_ugx", currentBalance)
+      .gte("available_balance_ugx", amount)
+      .select("id")
+      .maybeSingle();
+
+    if (!debited) {
+      throw new AppError("Your wallet balance changed while processing. Please try again.", "CONFLICT", 409);
+    }
 
     const { data: payout, error } = await admin
       .from("payout_requests")
@@ -757,7 +865,7 @@ export async function processMerchantPayoutAction(params: {
     const now = new Date().toISOString();
 
     if (params.decision === "paid") {
-      await admin
+      const { data: claimedPayout } = await admin
         .from("payout_requests")
         .update({
           status: "paid",
@@ -767,7 +875,13 @@ export async function processMerchantPayoutAction(params: {
           processed_at: now,
           updated_at: now,
         })
-        .eq("id", payout.id);
+        .eq("id", payout.id)
+        .in("status", ["pending", "processing"])
+        .select("id")
+        .maybeSingle();
+      if (!claimedPayout) {
+        throw new AppError("This payout has already been finalized.", "CONFLICT", 409);
+      }
 
       await admin
         .from("wallet_transactions")
@@ -775,6 +889,23 @@ export async function processMerchantPayoutAction(params: {
         .eq("reference_id", payout.id)
         .eq("tx_type", "payout_debit");
     } else {
+      const { data: claimedReject } = await admin
+        .from("payout_requests")
+        .update({
+          status: "rejected",
+          admin_notes: params.adminNotes?.trim() || null,
+          processed_by: auth.userId,
+          processed_at: now,
+          updated_at: now,
+        })
+        .eq("id", payout.id)
+        .in("status", ["pending", "processing"])
+        .select("id")
+        .maybeSingle();
+      if (!claimedReject) {
+        throw new AppError("This payout has already been finalized.", "CONFLICT", 409);
+      }
+
       // Refund locked balance back to merchant wallet
       const { data: wallet } = await admin
         .from("wallets")
@@ -801,17 +932,6 @@ export async function processMerchantPayoutAction(params: {
           created_by: auth.userId,
         });
       }
-
-      await admin
-        .from("payout_requests")
-        .update({
-          status: "rejected",
-          admin_notes: params.adminNotes?.trim() || null,
-          processed_by: auth.userId,
-          processed_at: now,
-          updated_at: now,
-        })
-        .eq("id", payout.id);
     }
 
     const biz = payout.businesses as { owner_profile_id?: string; name?: string } | null;
@@ -1022,6 +1142,18 @@ export async function resolveEscrowDisputeAction(params: {
         actionUrl: `/app/customer/offers/${op.quotation_id}`,
       });
     } else {
+      const { data: claimedRefund } = await admin
+        .from("order_payments")
+        .update({ status: "refunded", updated_at: now })
+        .eq("id", op.id)
+        .in("status", ["held_in_escrow", "disputed"])
+        .select("id")
+        .maybeSingle();
+
+      if (!claimedRefund) {
+        throw new AppError("This order has already been settled or refunded.", "CONFLICT", 409);
+      }
+
       const merchantWallet = await ensureMerchantWallet(op.business_id);
       const nextMerchEscrow = Math.max(
         0,
@@ -1053,14 +1185,18 @@ export async function resolveEscrowDisputeAction(params: {
       });
 
       await admin
-        .from("order_payments")
-        .update({ status: "refunded", updated_at: now })
-        .eq("id", op.id);
-
-      await admin
         .from("purchase_requests")
         .update({ status: "cancelled" })
         .eq("id", op.request_id);
+
+      try {
+        await admin
+          .from("orders")
+          .update({ status: "cancelled", updated_at: now })
+          .eq("quotation_id", op.quotation_id);
+      } catch {
+        // Migration 0015 optional
+      }
 
       await admin
         .from("complaints")

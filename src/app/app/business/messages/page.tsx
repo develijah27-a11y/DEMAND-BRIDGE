@@ -39,12 +39,12 @@ export default async function MerchantMessagesPage() {
             const req = Array.isArray(c.purchase_requests) ? c.purchase_requests[0] : c.purchase_requests;
             return (
               <Link key={c.id} href={`/app/business/messages/${c.id}`} className="block">
-                <Card className="transition-colors hover:border-[#356AE6]/40">
+                <Card className="transition-colors hover:border-[#DC2626]/40">
                   <CardContent className="flex items-center justify-between p-4">
                     <p className="text-sm font-medium text-[var(--text-primary)]">
                       {(req as { title?: string } | null)?.title ?? "Customer Conversation"}
                     </p>
-                    <span className="text-xs text-[#356AE6] dark:text-[#8FB0FF]">
+                    <span className="text-xs text-[#DC2626] dark:text-[#F87171]">
                       Open chat · {formatDate(c.last_message_at)}
                     </span>
                   </CardContent>

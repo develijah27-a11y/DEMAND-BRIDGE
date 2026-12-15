@@ -70,7 +70,7 @@ export default async function MerchantQuotationsPage() {
                     </div>
                     <Link
                       href={`/app/business/quotations/new?leadId=${lead.id}`}
-                      className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#356AE6] px-4 text-sm font-semibold text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
+                      className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
                     >
                       Send Price Quote
                     </Link>
@@ -89,7 +89,7 @@ export default async function MerchantQuotationsPage() {
           action={
             <Link
               href="/app/business/opportunities"
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#356AE6] px-4 text-sm font-medium text-white hover:bg-[#2656C9]"
+              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#DC2626] px-4 text-sm font-medium text-white hover:bg-[#B91C1C]"
             >
               View Customer Orders
             </Link>

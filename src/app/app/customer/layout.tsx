@@ -25,11 +25,12 @@ export default async function CustomerLayout({
   const navItems: NavItem[] = [
     { href: "/app/customer", label: "Overview", icon: "dashboard", mobilePrimary: true },
     { href: "/app/customer/requests", label: "My Requests", shortLabel: "Requests", icon: "requests", mobilePrimary: true },
-    { href: "/app/customer/offers", label: "Quotations", shortLabel: "Offers", icon: "quotes", mobilePrimary: true },
-    { href: "/app/customer/wallet", label: "My Wallet", icon: "wallet" },
+    { href: "/app/customer/offers", label: "Quotations", shortLabel: "Quotes", icon: "quotes", mobilePrimary: true },
+    { href: "/app/customer/orders", label: "My Orders", shortLabel: "Orders", icon: "orders", mobilePrimary: true },
     { href: "/app/customer/messages", label: "Messages", icon: "messages" },
+    { href: "/app/customer/wallet", label: "My Wallet", icon: "wallet" },
     { href: "/app/customer/favourites", label: "Saved Businesses", shortLabel: "Saved", icon: "saved" },
-    { href: "/app/customer/notifications", label: "Notifications", shortLabel: "Alerts", icon: "bell", badgeCount: unreadCount, mobilePrimary: true },
+    { href: "/app/customer/notifications", label: "Notifications", shortLabel: "Alerts", icon: "bell", badgeCount: unreadCount },
     { href: "/app/customer/profile", label: "Profile", icon: "user" },
     { href: "/app/customer/settings", label: "Account Settings", icon: "settings" },
   ];

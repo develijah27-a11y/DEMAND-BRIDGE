@@ -42,7 +42,7 @@ export default async function AdminLeadsPage() {
               return (
                 <Link
                   href={`/admin/requests/${l.request_id}`}
-                  className="font-medium text-[var(--text-primary)] hover:text-[#356AE6]"
+                  className="font-medium text-[var(--text-primary)] hover:text-[#DC2626]"
                 >
                   {(req as { title?: string } | null)?.title ?? "Request"}
                 </Link>

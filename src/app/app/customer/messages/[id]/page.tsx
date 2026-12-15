@@ -34,7 +34,7 @@ export default async function CustomerConversationDetailPage({
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Link href="/app/customer/messages" className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]">
+      <Link href="/app/customer/messages" className="text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]">
         ← Back to Messages
       </Link>
       <ConversationThread

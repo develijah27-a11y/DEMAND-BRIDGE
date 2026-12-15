@@ -48,7 +48,7 @@ export default async function OwnerBillingPage() {
                       >
                         <button
                           type="submit"
-                          className="rounded bg-[#356AE6] px-2.5 py-1 text-xs font-medium text-white dark:bg-[#4B7FF0]"
+                          className="rounded bg-[#DC2626] px-2.5 py-1 text-xs font-medium text-white dark:bg-[#EF4444]"
                         >
                           Verify
                         </button>

@@ -35,7 +35,7 @@ export default async function HomePage() {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
               <Link
                 href="/register"
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#356AE6] px-6 text-sm font-medium text-white shadow-xs transition-colors duration-200 hover:bg-[#2656C9] dark:bg-[#4B7FF0] dark:hover:bg-[#356AE6]"
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#DC2626] px-6 text-sm font-medium text-white shadow-xs transition-colors duration-200 hover:bg-[#B91C1C] dark:bg-[#EF4444] dark:hover:bg-[#DC2626]"
               >
                 Create Free Account
                 <ArrowRight className="h-4 w-4" />
@@ -48,7 +48,7 @@ export default async function HomePage() {
               </Link>
               <Link
                 href="/login"
-                className="inline-flex h-11 items-center justify-center px-3 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[#356AE6] dark:hover:text-[#8FB0FF]"
+                className="inline-flex h-11 items-center justify-center px-3 text-sm font-medium text-[var(--text-secondary)] transition-colors hover:text-[#DC2626] dark:hover:text-[#F87171]"
               >
                 Sign in →
               </Link>
@@ -56,15 +56,15 @@ export default async function HomePage() {
 
             <div className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-xs text-[var(--text-muted)]">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
+                <CheckCircle2 className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" />
                 Free for customers
               </span>
               <span className="flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
+                <ShieldCheck className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" />
                 Consent-gated contact privacy
               </span>
               <span className="flex items-center gap-1.5">
-                <Building2 className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
+                <Building2 className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" />
                 Structured quotation comparison
               </span>
             </div>
@@ -106,7 +106,7 @@ export default async function HomePage() {
             <Reveal key={item.step} delayMs={idx * 60}>
               <Card className="h-full">
                 <CardContent className="p-6">
-                  <span className="text-xs font-semibold tracking-wider text-[#356AE6] dark:text-[#8FB0FF]">
+                  <span className="text-xs font-semibold tracking-wider text-[#DC2626] dark:text-[#F87171]">
                     STEP {item.step}
                   </span>
                   <h3 className="mt-2 text-base font-semibold text-[var(--text-primary)]">
@@ -136,7 +136,7 @@ export default async function HomePage() {
             </div>
             <Link
               href="/categories"
-              className="text-sm font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
+              className="text-sm font-medium text-[#DC2626] hover:underline dark:text-[#F87171]"
             >
               View all categories →
             </Link>
@@ -146,7 +146,7 @@ export default async function HomePage() {
             <Card>
               <CardContent className="py-8 text-center text-sm text-[var(--text-secondary)]">
                 Categories will appear here once configured.{" "}
-                <Link href="/register" className="font-medium text-[#356AE6] underline">
+                <Link href="/register" className="font-medium text-[#DC2626] underline">
                   Create an account
                 </Link>
               </CardContent>
@@ -155,9 +155,9 @@ export default async function HomePage() {
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {categories.slice(0, 9).map((cat) => (
                 <Link key={cat.id} href={`/categories/${cat.slug}`}>
-                  <Card className="h-full transition-colors duration-150 hover:border-[#356AE6]/50">
+                  <Card className="h-full transition-colors duration-150 hover:border-[#DC2626]/50">
                     <CardContent className="flex items-start gap-3">
-                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#356AE6]/10 text-[#356AE6] dark:bg-[#4B7FF0]/15 dark:text-[#8FB0FF]">
+                      <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#DC2626]/10 text-[#DC2626] dark:bg-[#EF4444]/15 dark:text-[#F87171]">
                         <Layers className="h-4 w-4" />
                       </div>
                       <div>
@@ -187,7 +187,7 @@ export default async function HomePage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                    <MapPin className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
+                    <MapPin className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" />
                     Transparent Uganda Coverage
                   </div>
                   <Badge tone="info">{locations.length} Districts</Badge>
@@ -204,7 +204,7 @@ export default async function HomePage() {
                 </p>
                 <Link
                   href="/coverage"
-                  className="mt-4 inline-block text-sm font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
+                  className="mt-4 inline-block text-sm font-medium text-[#DC2626] hover:underline dark:text-[#F87171]"
                 >
                   Inspect district coverage →
                 </Link>
@@ -215,7 +215,7 @@ export default async function HomePage() {
               <CardContent className="p-6">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
-                    <ShieldCheck className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
+                    <ShieldCheck className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" />
                     Trust, Verification &amp; Privacy
                   </div>
                   <Badge tone="neutral">Verified Supply</Badge>
@@ -227,7 +227,7 @@ export default async function HomePage() {
                 </p>
                 <Link
                   href="/faq"
-                  className="mt-4 inline-block text-sm font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
+                  className="mt-4 inline-block text-sm font-medium text-[#DC2626] hover:underline dark:text-[#F87171]"
                 >
                   Read trust &amp; privacy FAQ →
                 </Link>

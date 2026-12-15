@@ -80,7 +80,7 @@ export function VerificationForm({
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
+              <ShieldCheck className="h-5 w-5 text-[#DC2626] dark:text-[#F87171]" />
               <span>Verification Status — {businessName}</span>
             </CardTitle>
             <Badge
@@ -98,7 +98,7 @@ export function VerificationForm({
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4 text-sm">
-            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#356AE6] dark:text-[#8FB0FF]" />
+            <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#DC2626] dark:text-[#F87171]" />
             <div>
               <p className="font-semibold text-[var(--text-primary)]">
                 How long does verification take?
@@ -131,7 +131,7 @@ export function VerificationForm({
                 htmlFor="verify-upload"
                 className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
               >
-                <Upload className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
+                <Upload className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" />
                 <span>{uploading ? "Uploading..." : "Choose Document"}</span>
               </label>
               <input

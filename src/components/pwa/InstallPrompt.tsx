@@ -119,7 +119,7 @@ export function InstallPrompt() {
               </p>
             ) : (
               <p className="mt-0.5 flex items-center gap-1 text-xs text-[var(--text-secondary)]">
-                Tap <Share className="inline h-3.5 w-3.5 text-[#356AE6]" /> then{" "}
+                Tap <Share className="inline h-3.5 w-3.5 text-[#DC2626]" /> then{" "}
                 <strong>Add to Home Screen</strong>.
               </p>
             )}
@@ -147,7 +147,7 @@ export function InstallPrompt() {
           <button
             type="button"
             onClick={handleInstallClick}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#356AE6] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2656C9]"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC2626] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#B91C1C]"
           >
             <Download className="h-3.5 w-3.5" />
             Install App

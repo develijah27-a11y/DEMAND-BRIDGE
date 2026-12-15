@@ -70,7 +70,7 @@ export default async function AdminBusinessDetailPage({
               >
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#356AE6] px-4 py-2 text-xs font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
+                  className="rounded-lg bg-[#DC2626] px-4 py-2 text-xs font-medium text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
                 >
                   Verify &amp; Activate
                 </button>

@@ -7,7 +7,7 @@ import { isSupabaseConfigured } from "@/lib/env";
 import { getBusinessTrustStats } from "@/modules/reviews/queries";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
-import { formatDate } from "@/lib/utils";
+import { formatDate, formatUGX } from "@/lib/utils";
 
 export default async function BusinessPublicDetailPage({
   params,
@@ -21,7 +21,7 @@ export default async function BusinessPublicDetailPage({
   const { data: biz } = await supabase
     .from("businesses")
     .select(
-      "*, business_categories(categories(name)), business_service_areas(locations(name)), business_capabilities(title, capability_type)"
+      "*, business_categories(categories(name)), business_service_areas(locations(name)), business_capabilities(*)"
     )
     .eq("slug", slug)
     .eq("status", "active")
@@ -49,7 +49,29 @@ export default async function BusinessPublicDetailPage({
   const locNames = ((biz.business_service_areas as Array<{ locations: { name: string } | null }>) ?? [])
     .map((a) => a.locations?.name)
     .filter(Boolean);
-  const capabilities = (biz.business_capabilities as Array<{ title: string; capability_type: string }>) ?? [];
+  const capabilities = (biz.business_capabilities as Array<{
+    title: string;
+    capability_type: string;
+    description?: string | null;
+    is_available?: boolean;
+    indicative_price_ugx?: number | null;
+    photo_storage_path?: string | null;
+  }>) ?? [];
+
+  const capPhotoPaths = capabilities
+    .map((c) => c.photo_storage_path)
+    .filter((p): p is string => Boolean(p));
+  const capPhotoUrlMap: Record<string, string> = {};
+  if (capPhotoPaths.length > 0) {
+    const { data: signed } = await admin.storage
+      .from("demandbridge-uploads")
+      .createSignedUrls(capPhotoPaths, 3600);
+    (signed ?? []).forEach((s, i) => {
+      if (s.signedUrl && capPhotoPaths[i]) {
+        capPhotoUrlMap[capPhotoPaths[i]] = s.signedUrl;
+      }
+    });
+  }
 
   return (
     <div className="mx-auto max-w-4xl space-y-6 px-4 py-14 sm:px-6 lg:px-8">
@@ -94,13 +116,46 @@ export default async function BusinessPublicDetailPage({
           {capabilities.length > 0 ? (
             <div>
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-                Products &amp; Services
+                Catalogue Showcase (Products &amp; Services)
               </h2>
-              <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-[var(--text-secondary)]">
-                {capabilities.map((cap, idx) => (
-                  <li key={idx}>{cap.title} ({cap.capability_type})</li>
-                ))}
-              </ul>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {capabilities.map((cap, idx) => {
+                  const photoUrl = cap.photo_storage_path
+                    ? capPhotoUrlMap[cap.photo_storage_path]
+                    : null;
+                  return (
+                    <div
+                      key={idx}
+                      className="overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/30"
+                    >
+                      {photoUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={photoUrl}
+                          alt={cap.title}
+                          className="h-36 w-full object-cover"
+                        />
+                      ) : null}
+                      <div className="p-3.5 text-sm">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold text-[var(--text-primary)]">{cap.title}</span>
+                          <Badge tone={cap.is_available === false ? "neutral" : "success"}>
+                            {cap.is_available === false ? "Unavailable" : "Available"}
+                          </Badge>
+                        </div>
+                        {cap.description ? (
+                          <p className="mt-1 text-xs text-[var(--text-secondary)]">{cap.description}</p>
+                        ) : null}
+                        {cap.indicative_price_ugx ? (
+                          <p className="mt-1.5 text-xs font-semibold text-[#DC2626] dark:text-[#EF4444]">
+                            Indicative price: {formatUGX(cap.indicative_price_ugx)}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           ) : null}
 
@@ -115,7 +170,7 @@ export default async function BusinessPublicDetailPage({
           <div className="pt-2">
             <Link
               href="/app/customer/requests/new"
-              className="inline-flex h-10 items-center rounded-lg bg-[#356AE6] px-5 text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
+              className="inline-flex h-10 items-center rounded-lg bg-[#DC2626] px-5 text-sm font-medium text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
             >
               Submit a Request to Get Offers
             </Link>

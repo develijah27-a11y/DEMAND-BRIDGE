@@ -196,7 +196,7 @@ export function RequestWizard({
                       type="button"
                       onClick={() => setRequestType(opt.id)}
                       className={`rounded-md border p-3 text-left transition-colors ${requestType === opt.id
-                        ? "border-[#356AE6] bg-[#356AE6]/5 dark:border-[#4B7FF0] dark:bg-emerald-500/10"
+                        ? "border-[#DC2626] bg-[#DC2626]/5 dark:border-[#EF4444] dark:bg-emerald-500/10"
                         : "border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)]"
                         }`}
                     >

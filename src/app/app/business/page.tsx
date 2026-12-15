@@ -29,7 +29,7 @@ export default async function MerchantDashboardPage() {
           action={
             <Link
               href="/app/business/profile"
-              className="rounded-md bg-[#356AE6] px-4 py-2 text-sm font-medium text-white dark:bg-[#4B7FF0]"
+              className="rounded-md bg-[#DC2626] px-4 py-2 text-sm font-medium text-white dark:bg-[#EF4444]"
             >
               Create Business Profile
             </Link>
@@ -60,10 +60,10 @@ export default async function MerchantDashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="rounded-2xl bg-gradient-to-r from-[#111827] via-[#1E3A8A] to-[#2563EB] p-6 text-white shadow-[0_14px_34px_-12px_rgba(37,99,235,0.45)]">
+      <div className="rounded-2xl border border-[#27272A] bg-[#111827] p-6 text-white shadow-sm">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+            <p className="text-xs font-semibold uppercase tracking-wider text-red-300">
               Merchant Business Hub
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">{business.name}</h1>
@@ -78,7 +78,7 @@ export default async function MerchantDashboardPage() {
           </div>
           <Link
             href="/app/business/opportunities"
-            className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#F59E0B] px-5 text-sm font-semibold text-[#111827] shadow-md transition-colors hover:bg-[#FBBF24]"
+            className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#DC2626] px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#B91C1C]"
           >
             View Customer Orders ({newOpps})
           </Link>
@@ -88,7 +88,7 @@ export default async function MerchantDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {[
           { label: "New Orders", value: newOpps, accent: "border-t-[#F59E0B]" },
-          { label: "Active Sales", value: acceptedLeads, accent: "border-t-[#356AE6]" },
+          { label: "Active Sales", value: acceptedLeads, accent: "border-t-[#DC2626]" },
           { label: "Quotes Sent", value: quoteCount ?? 0, accent: "border-t-indigo-500" },
           { label: "Confirmed Sales", value: wonLeads, accent: "border-t-emerald-500" },
           { label: "Win Rate", value: conversionRate, accent: "border-t-teal-500" },
@@ -107,7 +107,7 @@ export default async function MerchantDashboardPage() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Recent Leads</CardTitle>
-          <Link href="/app/business/leads" className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]">
+          <Link href="/app/business/leads" className="text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]">
             Open pipeline →
           </Link>
         </CardHeader>

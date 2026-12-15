@@ -25,7 +25,7 @@ export function PublicHeader() {
     <header className="liquid-glass sticky top-0 z-40 border-b">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[#356AE6] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-[#DC2626] focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
       >
         Skip to main content
       </a>
@@ -44,7 +44,7 @@ export function PublicHeader() {
                 className={cn(
                   "text-sm font-medium transition-colors duration-150",
                   active
-                    ? "text-[#356AE6] dark:text-[#8FB0FF]"
+                    ? "text-[#DC2626] dark:text-[#F87171]"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 )}
               >
@@ -64,7 +64,7 @@ export function PublicHeader() {
           </Link>
           <Link
             href="/register"
-            className="rounded-lg bg-[#356AE6] px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#2656C9] dark:bg-[#4B7FF0] dark:hover:bg-[#356AE6]"
+            className="rounded-lg bg-[#DC2626] px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-[#B91C1C] dark:bg-[#EF4444] dark:hover:bg-[#DC2626]"
           >
             Get Started
           </Link>
@@ -113,7 +113,7 @@ export function PublicHeader() {
             <Link
               href="/register"
               onClick={() => setOpen(false)}
-              className="rounded-lg bg-[#356AE6] px-4 py-2.5 text-center text-sm font-medium text-white"
+              className="rounded-lg bg-[#DC2626] px-4 py-2.5 text-center text-sm font-medium text-white"
             >
               Create Account
             </Link>

@@ -47,7 +47,7 @@ export default async function AdminUserDetailPage({
         <div className="space-y-1">
           <Link
             href="/admin/customers"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]"
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Users &amp; Customers
           </Link>
@@ -130,7 +130,7 @@ export default async function AdminUserDetailPage({
                 <div>
                   <Link
                     href={`/admin/businesses/${b.id}`}
-                    className="font-semibold text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
+                    className="font-semibold text-[#DC2626] hover:underline dark:text-[#F87171]"
                   >
                     {b.name}
                   </Link>
@@ -167,7 +167,7 @@ export default async function AdminUserDetailPage({
                   <div>
                     <Link
                       href={`/admin/requests/${r.id}`}
-                      className="font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
+                      className="font-medium text-[#DC2626] hover:underline dark:text-[#F87171]"
                     >
                       {r.title}
                     </Link>

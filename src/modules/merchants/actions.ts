@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertRole } from "@/modules/auth/session";
 import { businessProfileSchema } from "@/modules/validation/schemas";
@@ -220,17 +219,30 @@ export async function addBusinessCapabilityAction(params: {
   keywordsCsv: string;
   minOrderUgx?: number | null;
   maxOrderUgx?: number | null;
+  indicativePriceUgx?: number | null;
+  photoStoragePath?: string | null;
+  isAvailable?: boolean;
 }): Promise<ActionResult> {
   try {
-    await assertRole(["merchant", "admin", "owner"]);
-    const supabase = await createClient();
+    const auth = await assertRole(["merchant", "admin", "owner"]);
+    const admin = createAdminClient();
+
+    if (auth.profile.role === "merchant") {
+      const { data: biz } = await admin
+        .from("businesses")
+        .select("id")
+        .eq("id", params.businessId)
+        .eq("owner_profile_id", auth.userId)
+        .maybeSingle();
+      if (!biz) throw new AppError("Permission denied.", "FORBIDDEN", 403);
+    }
 
     const keywords = params.keywordsCsv
       .split(",")
       .map((k) => k.trim().toLowerCase())
       .filter(Boolean);
 
-    const { error } = await supabase.from("business_capabilities").insert({
+    const baseRow = {
       business_id: params.businessId,
       capability_type: params.capabilityType,
       title: params.title.trim(),
@@ -238,12 +250,58 @@ export async function addBusinessCapabilityAction(params: {
       keywords,
       min_order_ugx: params.minOrderUgx ?? null,
       max_order_ugx: params.maxOrderUgx ?? null,
-      is_available: true,
+      is_available: params.isAvailable ?? true,
+    };
+
+    const { error } = await admin.from("business_capabilities").insert({
+      ...baseRow,
+      indicative_price_ugx: params.indicativePriceUgx ?? null,
+      photo_storage_path: params.photoStoragePath ?? null,
     });
+
+    // Fallback if migration 0015 columns have not yet been applied
+    if (error && (error.message.includes("indicative_price_ugx") || error.message.includes("photo_storage_path"))) {
+      const { error: fallbackErr } = await admin.from("business_capabilities").insert(baseRow);
+      if (fallbackErr) throw new AppError(fallbackErr.message, "DB_ERROR", 500);
+    } else if (error) {
+      throw new AppError(error.message, "DB_ERROR", 500);
+    }
+
+    revalidatePath("/app/business/catalogue");
+    revalidatePath("/businesses");
+    return { ok: true, data: undefined };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function toggleBusinessCapabilityAvailabilityAction(params: {
+  capabilityId: string;
+  isAvailable: boolean;
+}): Promise<ActionResult> {
+  try {
+    const auth = await assertRole(["merchant", "admin", "owner"]);
+    const admin = createAdminClient();
+
+    if (auth.profile.role === "merchant") {
+      const { data: cap } = await admin
+        .from("business_capabilities")
+        .select("id, businesses!inner(owner_profile_id)")
+        .eq("id", params.capabilityId)
+        .eq("businesses.owner_profile_id", auth.userId)
+        .maybeSingle();
+      if (!cap) throw new AppError("Permission denied.", "FORBIDDEN", 403);
+    }
+
+    const { error } = await admin
+      .from("business_capabilities")
+      .update({ is_available: params.isAvailable })
+      .eq("id", params.capabilityId);
 
     if (error) throw new AppError(error.message, "DB_ERROR", 500);
 
     revalidatePath("/app/business/catalogue");
+    revalidatePath("/businesses");
     return { ok: true, data: undefined };
   } catch (err) {
     return toActionError(err);
@@ -252,10 +310,20 @@ export async function addBusinessCapabilityAction(params: {
 
 export async function deleteBusinessCapabilityAction(capabilityId: string): Promise<ActionResult> {
   try {
-    await assertRole(["merchant", "admin", "owner"]);
-    const supabase = await createClient();
+    const auth = await assertRole(["merchant", "admin", "owner"]);
+    const admin = createAdminClient();
 
-    const { error } = await supabase
+    if (auth.profile.role === "merchant") {
+      const { data: cap } = await admin
+        .from("business_capabilities")
+        .select("id, businesses!inner(owner_profile_id)")
+        .eq("id", capabilityId)
+        .eq("businesses.owner_profile_id", auth.userId)
+        .maybeSingle();
+      if (!cap) throw new AppError("Permission denied.", "FORBIDDEN", 403);
+    }
+
+    const { error } = await admin
       .from("business_capabilities")
       .delete()
       .eq("id", capabilityId);
@@ -263,6 +331,7 @@ export async function deleteBusinessCapabilityAction(capabilityId: string): Prom
     if (error) throw new AppError(error.message, "DB_ERROR", 500);
 
     revalidatePath("/app/business/catalogue");
+    revalidatePath("/businesses");
     return { ok: true, data: undefined };
   } catch (err) {
     return toActionError(err);

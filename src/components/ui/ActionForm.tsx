@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ActionResult } from "@/lib/errors";
+import { runSafeSubmission } from "@/lib/submission";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 
@@ -34,21 +35,26 @@ export function ActionForm({
     setPending(true);
     try {
       const formData = new FormData(e.currentTarget);
-      const res = await action(formData);
-      if (!res.ok) {
-        toast.error("Action failed", res.error);
+      const outcome = await runSafeSubmission(() => action(formData));
+      if (outcome.status === "offline") {
+        toast.error("You are offline", outcome.error);
         return;
       }
+      if (outcome.status === "outcome_unknown") {
+        toast.info("Confirming status", outcome.error);
+        router.refresh();
+        return;
+      }
+      if (outcome.status !== "success") {
+        toast.error("Action failed", outcome.error);
+        return;
+      }
+
       toast.success(successTitle, successDescription);
       if (resetOnSuccess) {
         formRef.current?.reset();
       }
       router.refresh();
-    } catch (err) {
-      toast.error(
-        "Action failed",
-        err instanceof Error ? err.message : "Something went wrong. Please try again."
-      );
     } finally {
       setPending(false);
     }

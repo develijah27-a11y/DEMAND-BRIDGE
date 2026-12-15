@@ -40,7 +40,7 @@ export default async function AdminQuotationsPage() {
             render: (q) => (
               <Link
                 href={`/admin/requests/${q.request_id}`}
-                className="font-medium text-[var(--text-primary)] hover:text-[#356AE6]"
+                className="font-medium text-[var(--text-primary)] hover:text-[#DC2626]"
               >
                 {q.title}
               </Link>

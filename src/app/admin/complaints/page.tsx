@@ -91,7 +91,7 @@ export default async function AdminComplaintsPage() {
                     />
                     <button
                       type="submit"
-                      className="h-9 rounded-lg bg-[#356AE6] px-3 text-xs font-medium text-white hover:bg-[#2656C9]"
+                      className="h-9 rounded-lg bg-[#DC2626] px-3 text-xs font-medium text-white hover:bg-[#B91C1C]"
                     >
                       Save Decision
                     </button>

@@ -29,7 +29,7 @@ export default async function CustomerFavouritesPage() {
             const biz = item.businesses as { name?: string; slug?: string; description?: string } | null;
             return (
               <Link key={item.id} href={`/businesses/${biz?.slug ?? ""}`}>
-                <Card className="h-full hover:border-[#356AE6]/40">
+                <Card className="h-full hover:border-[#DC2626]/40">
                   <CardContent className="p-5">
                     <h2 className="text-sm font-semibold text-[var(--text-primary)]">{biz?.name}</h2>
                     {biz?.description ? (

@@ -61,7 +61,7 @@ export default function RootLayout({
         <meta name="color-scheme" content="light dark" />
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="font-sans antialiased selection:bg-[#356AE6]/20">
+      <body className="font-sans antialiased selection:bg-[#DC2626]/15">
         <ThemeProvider>
           <ToastProvider>
             {children}

@@ -27,7 +27,7 @@ export default async function MerchantWalletPage() {
         action={
           <Link
             href="/app/business/profile"
-            className="rounded-lg bg-[#356AE6] px-4 py-2 text-sm font-medium text-white"
+            className="rounded-lg bg-[#DC2626] px-4 py-2 text-sm font-medium text-white"
           >
             Create Business Profile
           </Link>
@@ -81,7 +81,7 @@ export default async function MerchantWalletPage() {
             </p>
           </CardContent>
         </Card>
-        <Card className="border-t-2 border-t-[#356AE6]">
+        <Card className="border-t-2 border-t-[#DC2626]">
           <CardContent className="p-4">
             <p className="text-xs font-medium text-[var(--text-muted)]">Total Sales Earned</p>
             <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">

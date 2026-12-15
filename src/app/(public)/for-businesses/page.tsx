@@ -19,7 +19,7 @@ export default function ForBusinessesPage() {
         <div className="mt-6 flex flex-wrap gap-3">
           <Link
             href="/register?role=merchant"
-            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#356AE6] px-5 text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
+            className="inline-flex h-10 items-center gap-2 rounded-lg bg-[#DC2626] px-5 text-sm font-medium text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
           >
             Register Your Business <ArrowRight className="h-4 w-4" />
           </Link>
@@ -78,7 +78,7 @@ export default function ForBusinessesPage() {
       <section className="grid gap-6 md:grid-cols-3">
         <Card>
           <CardContent className="space-y-2 p-6">
-            <ShieldCheck className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
+            <ShieldCheck className="h-5 w-5 text-[#DC2626] dark:text-[#F87171]" />
             <h3 className="text-base font-semibold text-[var(--text-primary)]">Business Verification</h3>
             <p className="text-sm text-[var(--text-secondary)]">
               Submit your business contact, address, and registration/TIN documents. Only verified
@@ -88,7 +88,7 @@ export default function ForBusinessesPage() {
         </Card>
         <Card>
           <CardContent className="space-y-2 p-6">
-            <FileText className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
+            <FileText className="h-5 w-5 text-[#DC2626] dark:text-[#F87171]" />
             <h3 className="text-base font-semibold text-[var(--text-primary)]">Qualified Leads Only</h3>
             <p className="text-sm text-[var(--text-secondary)]">
               Every request has verified customer contact and clear specifications. Accept only the
@@ -98,7 +98,7 @@ export default function ForBusinessesPage() {
         </Card>
         <Card>
           <CardContent className="space-y-2 p-6">
-            <CheckCircle2 className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
+            <CheckCircle2 className="h-5 w-5 text-[#DC2626] dark:text-[#F87171]" />
             <h3 className="text-base font-semibold text-[var(--text-primary)]">Clear Lead Pricing</h3>
             <p className="text-sm text-[var(--text-secondary)]">
               Starter is UGX 0/month + UGX 2,000–5,000 per accepted lead (up to 5/mo). Growth is

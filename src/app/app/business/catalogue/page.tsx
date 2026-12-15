@@ -5,9 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ActionForm, ActionSubmitButton } from "@/components/ui/ActionForm";
+import { CapabilityShowcaseForm } from "./CapabilityShowcaseForm";
+import { formatUGX } from "@/lib/utils";
 import {
-  addBusinessCapabilityAction,
   deleteBusinessCapabilityAction,
+  toggleBusinessCapabilityAvailabilityAction,
   updateBusinessCategoriesAndAreasAction,
 } from "@/modules/merchants/actions";
 
@@ -95,91 +97,79 @@ export default async function MerchantCataloguePage() {
       {/* Specific Products, Services & Procurement Capabilities */}
       <Card>
         <CardHeader>
-          <CardTitle>Products, Services &amp; Keywords (Used by Matching Engine)</CardTitle>
+          <CardTitle>Optional Catalogue Showcase &amp; Matching Keywords</CardTitle>
+          <p className="text-xs text-[var(--text-muted)]">
+            Showcase what your business offers (with optional indicative prices, photos, and availability). Customers still send structured requests so you can quote competitively.
+          </p>
         </CardHeader>
         <CardContent className="space-y-5">
-          <ActionForm
-            action={async (formData: FormData) => {
-              "use server";
-              return addBusinessCapabilityAction({
-                businessId: biz.id,
-                capabilityType: String(formData.get("capability_type")) as "product" | "service" | "procurement",
-                title: String(formData.get("title") || ""),
-                description: String(formData.get("description") || ""),
-                keywordsCsv: String(formData.get("keywords") || ""),
-              });
-            }}
-            successTitle="Product or service added"
-            successDescription="Matching customers can now find this capability."
-            resetOnSuccess
-            className="grid gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-4 sm:grid-cols-2"
-          >
-            <select
-              name="capability_type"
-              required
-              className="h-9 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
-            >
-              <option value="product">Product Supply</option>
-              <option value="service">Service Delivery</option>
-              <option value="procurement">Bulk / Procurement</option>
-            </select>
-            <input
-              name="title"
-              required
-              placeholder="e.g., Hybrid Solar Inverters & Lithium Batteries"
-              className="h-9 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
-            />
-            <input
-              name="keywords"
-              required
-              placeholder="Keywords (comma-separated: solar, inverter, 5kva, lithium)"
-              className="h-9 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs sm:col-span-2"
-            />
-            <input
-              name="description"
-              placeholder="Optional brief details..."
-              className="h-9 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs sm:col-span-2"
-            />
-            <div>
-              <ActionSubmitButton size="sm">Add Capability</ActionSubmitButton>
-            </div>
-          </ActionForm>
+          <CapabilityShowcaseForm businessId={biz.id} />
 
           {(capabilities ?? []).length === 0 ? (
             <p className="text-xs text-[var(--text-muted)]">
-              Add your specific products or services above so DemandBridge matches you to higher-relevance requests.
+              Add your products or services above so DemandBridge matches you to relevant customer requests and showcases your offerings on your public profile.
             </p>
           ) : (
-            <div className="space-y-2">
-              {(capabilities ?? []).map((cap) => (
-                <div
-                  key={cap.id}
-                  className="flex flex-col justify-between gap-2 rounded-md border border-[var(--border-subtle)] p-3 sm:flex-row sm:items-center"
-                >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <Badge>{cap.capability_type}</Badge>
-                      <span className="text-sm font-semibold text-[var(--text-primary)]">{cap.title}</span>
-                    </div>
-                    {cap.keywords?.length ? (
-                      <p className="mt-1 text-xs text-[var(--text-muted)]">
-                        Keywords: {cap.keywords.join(", ")}
-                      </p>
-                    ) : null}
-                  </div>
-                  <ActionForm
-                    action={async () => {
-                      "use server";
-                      return deleteBusinessCapabilityAction(cap.id);
-                    }}
-                    successTitle="Capability removed"
+            <div className="space-y-2.5">
+              {(capabilities ?? []).map((cap) => {
+                const c = cap as typeof cap & { indicative_price_ugx?: number | null };
+                return (
+                  <div
+                    key={cap.id}
+                    className="flex flex-col justify-between gap-3 rounded-lg border border-[var(--border-subtle)] p-3.5 sm:flex-row sm:items-center"
                   >
-                    <ActionSubmitButton variant="ghost" size="sm" className="text-xs text-red-600 hover:underline dark:text-red-400">
-                      Remove
-                    </ActionSubmitButton>
-                  </ActionForm>
-                </div>
-              ))}
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge>{cap.capability_type}</Badge>
+                        <Badge tone={cap.is_available ? "success" : "neutral"}>
+                          {cap.is_available ? "Available" : "Unavailable"}
+                        </Badge>
+                        <span className="text-sm font-semibold text-[var(--text-primary)]">{cap.title}</span>
+                        {c.indicative_price_ugx ? (
+                          <span className="text-xs font-semibold text-[#DC2626] dark:text-[#EF4444]">
+                            From {formatUGX(c.indicative_price_ugx)}
+                          </span>
+                        ) : null}
+                      </div>
+                      {cap.description ? (
+                        <p className="mt-1 text-xs text-[var(--text-secondary)]">{cap.description}</p>
+                      ) : null}
+                      {cap.keywords?.length ? (
+                        <p className="mt-1 text-xs text-[var(--text-muted)]">
+                          Keywords: {cap.keywords.join(", ")}
+                        </p>
+                      ) : null}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <ActionForm
+                        action={async () => {
+                          "use server";
+                          return toggleBusinessCapabilityAvailabilityAction({
+                            capabilityId: cap.id,
+                            isAvailable: !cap.is_available,
+                          });
+                        }}
+                        successTitle={cap.is_available ? "Marked unavailable" : "Marked available"}
+                      >
+                        <ActionSubmitButton variant="outline" size="sm">
+                          {cap.is_available ? "Mark Unavailable" : "Mark Available"}
+                        </ActionSubmitButton>
+                      </ActionForm>
+                      <ActionForm
+                        action={async () => {
+                          "use server";
+                          return deleteBusinessCapabilityAction(cap.id);
+                        }}
+                        successTitle="Catalogue item removed"
+                      >
+                        <ActionSubmitButton variant="ghost" size="sm" className="text-xs text-red-600 hover:underline dark:text-red-400">
+                          Remove
+                        </ActionSubmitButton>
+                      </ActionForm>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </CardContent>

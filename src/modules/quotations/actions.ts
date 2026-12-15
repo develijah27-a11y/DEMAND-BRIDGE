@@ -35,6 +35,21 @@ export async function submitQuotationAction(
       throw new AppError("Cannot quote on a declined or closed lead.", "INVALID_STATE", 400);
     }
 
+    const { data: existingQuote } = await admin
+      .from("quotations")
+      .select("id")
+      .eq("lead_id", lead.id)
+      .in("status", ["submitted", "viewed", "shortlisted", "selected"])
+      .maybeSingle();
+
+    if (existingQuote) {
+      throw new AppError(
+        "A quotation has already been submitted for this order.",
+        "DUPLICATE_QUOTATION",
+        409
+      );
+    }
+
     const subtotal = data.items.reduce(
       (sum, item) => sum + Math.round(item.quantity * item.unit_price_ugx),
       0

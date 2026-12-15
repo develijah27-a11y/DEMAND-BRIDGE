@@ -21,6 +21,7 @@ export default async function MerchantLayout({
     { href: "/app/business", label: "Home", shortLabel: "Home", icon: "dashboard", mobilePrimary: true },
     { href: "/app/business/opportunities", label: "Customer Orders", shortLabel: "Orders", icon: "opportunities", mobilePrimary: true },
     { href: "/app/business/quotations", label: "Price Quotes", shortLabel: "Quotes", icon: "quotes", mobilePrimary: true },
+    { href: "/app/business/orders", label: "Confirmed Orders", shortLabel: "Confirmed", icon: "orders" },
     { href: "/app/business/leads", label: "Sales Pipeline", shortLabel: "Sales", icon: "pipeline", mobilePrimary: true },
     { href: "/app/business/messages", label: "Messages", icon: "messages" },
     { href: "/app/business/profile", label: "Business Profile", icon: "business" },

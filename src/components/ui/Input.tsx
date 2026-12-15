@@ -2,7 +2,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 const fieldBase =
-  "w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[#356AE6] focus:outline-none focus:ring-2 focus:ring-[#356AE6]/20 disabled:opacity-50 dark:focus:border-[#4B7FF0] dark:focus:ring-[#4B7FF0]/25";
+  "w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] transition-colors duration-150 focus:border-[#DC2626] focus:outline-none focus:ring-2 focus:ring-[#DC2626]/20 disabled:opacity-50 dark:focus:border-[#EF4444] dark:focus:ring-[#EF4444]/25";
 
 export function FieldLabel({
   htmlFor,

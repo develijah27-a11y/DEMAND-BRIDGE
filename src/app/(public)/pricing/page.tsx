@@ -42,7 +42,7 @@ export default function PricingPage() {
                 "Upgrade to Growth anytime when you need > 5 leads/month",
               ].map((f) => (
                 <li key={f} className="flex items-center gap-2">
-                  <Check className="h-4 w-4 shrink-0 text-[#356AE6] dark:text-[#8FB0FF]" />
+                  <Check className="h-4 w-4 shrink-0 text-[#DC2626] dark:text-[#F87171]" />
                   {f}
                 </li>
               ))}
@@ -56,7 +56,7 @@ export default function PricingPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-[#356AE6]/50 dark:border-[#4B7FF0]/50">
+        <Card className="border-[#DC2626]/50 dark:border-[#EF4444]/50">
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle>Growth Plan</CardTitle>
@@ -82,14 +82,14 @@ export default function PricingPage() {
                 "Priority verification & support",
               ].map((f) => (
                 <li key={f} className="flex items-center gap-2">
-                  <Check className="h-4 w-4 shrink-0 text-[#356AE6] dark:text-[#8FB0FF]" />
+                  <Check className="h-4 w-4 shrink-0 text-[#DC2626] dark:text-[#F87171]" />
                   {f}
                 </li>
               ))}
             </ul>
             <Link
               href="/register?role=merchant"
-              className="inline-block w-full rounded-lg bg-[#356AE6] py-2.5 text-center text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
+              className="inline-block w-full rounded-lg bg-[#DC2626] py-2.5 text-center text-sm font-medium text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
             >
               Register &amp; Choose Growth
             </Link>
@@ -100,7 +100,7 @@ export default function PricingPage() {
       <Card className="mt-10">
         <CardContent className="space-y-3 p-6 text-sm text-[var(--text-secondary)]">
           <div className="flex items-center gap-2 font-semibold text-[var(--text-primary)]">
-            <ShieldCheck className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
+            <ShieldCheck className="h-4 w-4 text-[#DC2626] dark:text-[#F87171]" />
             What Counts as a Qualified Lead &amp; Dispute Protection
           </div>
           <p>

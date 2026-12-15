@@ -40,7 +40,7 @@ export default async function AdminBusinessesPage() {
             render: (b) => (
               <Link
                 href={`/admin/businesses/${b.id}`}
-                className="font-medium text-[var(--text-primary)] hover:text-[#356AE6] dark:hover:text-[#8FB0FF]"
+                className="font-medium text-[var(--text-primary)] hover:text-[#DC2626] dark:hover:text-[#F87171]"
               >
                 {b.name}
               </Link>

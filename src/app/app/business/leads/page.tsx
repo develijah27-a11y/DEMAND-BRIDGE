@@ -53,7 +53,7 @@ export default async function MerchantLeadsPage() {
               return (
                 <Link
                   href={`/app/business/leads/${l.id}`}
-                  className="font-medium text-[var(--text-primary)] hover:text-[#356AE6] dark:hover:text-[#8FB0FF]"
+                  className="font-medium text-[var(--text-primary)] hover:text-[#DC2626] dark:hover:text-[#F87171]"
                 >
                   {(req as { title?: string } | null)?.title ?? "Lead"}
                 </Link>

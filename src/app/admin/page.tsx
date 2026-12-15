@@ -62,23 +62,23 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <div className="rounded-2xl bg-gradient-to-r from-[#111827] via-[#1E293B] to-[#356AE6] p-6 text-white shadow-[0_14px_34px_-12px_rgba(37,99,235,0.4)]">
+      <div className="rounded-2xl border border-[#27272A] bg-[#111827] p-6 text-white shadow-sm">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+            <p className="text-xs font-semibold uppercase tracking-wider text-red-300">
               Operations Control
             </p>
             <h1 className="mt-1 text-2xl font-bold tracking-tight">
               Administrator Operations Dashboard
             </h1>
-            <p className="mt-1 text-sm text-blue-100">
+            <p className="mt-1 text-sm text-gray-300">
               Verify businesses, resolve unfulfilled demand, and oversee Uganda district coverage.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
               href="/admin/verification"
-              className="rounded-xl bg-[#F59E0B] px-4 py-2.5 text-xs font-semibold text-[#111827] shadow-md hover:bg-[#FBBF24]"
+              className="rounded-xl bg-[#DC2626] px-4 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-[#B91C1C]"
             >
               Verify Merchants ({pendingVerifCount ?? 0})
             </Link>
@@ -96,7 +96,7 @@ export default async function AdminDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {metrics.map((m, idx) => {
           const accents = [
-            "border-t-[#356AE6]",
+            "border-t-[#DC2626]",
             "border-t-emerald-500",
             "border-t-teal-500",
             "border-t-[#F59E0B]",
@@ -123,7 +123,7 @@ export default async function AdminDashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Pending Verification Queue</CardTitle>
-            <Link href="/admin/verification" className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]">
+            <Link href="/admin/verification" className="text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]">
               Open queue →
             </Link>
           </CardHeader>
@@ -153,7 +153,7 @@ export default async function AdminDashboardPage() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
             <CardTitle>Unfulfilled Demand (Sourcing Gaps)</CardTitle>
-            <Link href="/admin/matching" className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]">
+            <Link href="/admin/matching" className="text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]">
               View all →
             </Link>
           </CardHeader>
@@ -190,7 +190,7 @@ export default async function AdminDashboardPage() {
             Open Complaints: <strong className="text-[var(--text-primary)]">{openComplaints ?? 0}</strong> · Open Lead Disputes:{" "}
             <strong className="text-[var(--text-primary)]">{openDisputes ?? 0}</strong>
           </span>
-          <div className="flex flex-wrap gap-3 text-xs font-medium text-[#356AE6] dark:text-[#8FB0FF]">
+          <div className="flex flex-wrap gap-3 text-xs font-medium text-[#DC2626] dark:text-[#F87171]">
             <Link href="/admin/categories" className="hover:underline">Manage Categories</Link>
             <Link href="/admin/locations" className="hover:underline">Manage Districts</Link>
             <Link href="/admin/complaints" className="hover:underline">Review Complaints</Link>

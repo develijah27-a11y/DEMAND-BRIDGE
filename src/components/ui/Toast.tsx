@@ -60,15 +60,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={t.id}
               role={isError ? "alert" : "status"}
-              className="animate-morph pointer-events-auto flex items-start gap-3 rounded-xl border border-[#E2E7EF] bg-white p-3.5 shadow-[0_12px_32px_-8px_rgba(17,24,39,0.18)] dark:border-[#374868] dark:bg-[#243047] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.55)]"
+              className="animate-morph pointer-events-auto flex items-start gap-3 rounded-xl border border-[#E4E7EC] bg-white p-3.5 shadow-[0_12px_32px_-8px_rgba(17,24,39,0.16)] dark:border-[#2A2F3B] dark:bg-[#222631] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.55)]"
             >
               <span
                 className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                   isSuccess
                     ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400"
                     : isError
-                      ? "bg-red-50 text-red-600 dark:bg-red-500/15 dark:text-red-400"
-                      : "bg-[#356AE6]/10 text-[#356AE6] dark:bg-[#4B7FF0]/20 dark:text-[#8FB0FF]"
+                      ? "bg-red-50 text-[#DC2626] dark:bg-red-500/15 dark:text-[#EF4444]"
+                      : "bg-[#111827]/8 text-[#111827] dark:bg-white/10 dark:text-[#F9FAFB]"
                 }`}
               >
                 {isSuccess ? (

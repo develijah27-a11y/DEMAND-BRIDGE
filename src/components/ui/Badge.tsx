@@ -15,7 +15,7 @@ const TONES: Record<BadgeTone, string> = {
   gold:
     "bg-[#D99A45]/12 text-[#9A661D] border-[#D99A45]/30 dark:text-[#E2A754] dark:border-[#E2A754]/30",
   info:
-    "bg-[#356AE6]/10 text-[#2656C9] border-[#356AE6]/25 dark:text-[#8FB0FF] dark:border-[#4B7FF0]/30",
+    "bg-[#111827]/8 text-[#111827] border-[#111827]/20 dark:bg-white/10 dark:text-[#F9FAFB] dark:border-white/20",
 };
 
 export function Badge({
