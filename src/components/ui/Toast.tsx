@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
 
 type ToastVariant = "success" | "error" | "info";
@@ -36,11 +36,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [dismiss]
   );
 
-  const value: ToastContextValue = {
-    success: useCallback((title, description) => push("success", title, description), [push]),
-    error: useCallback((title, description) => push("error", title, description), [push]),
-    info: useCallback((title, description) => push("info", title, description), [push]),
-  };
+  const success = useCallback((title: string, description?: string) => push("success", title, description), [push]);
+  const error = useCallback((title: string, description?: string) => push("error", title, description), [push]);
+  const info = useCallback((title: string, description?: string) => push("info", title, description), [push]);
+
+  const value = useMemo<ToastContextValue>(
+    () => ({ success, error, info }),
+    [success, error, info]
+  );
 
   return (
     <ToastContext.Provider value={value}>

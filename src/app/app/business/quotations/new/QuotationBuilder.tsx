@@ -6,7 +6,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { submitQuotationAction } from "@/modules/quotations/actions";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { FieldLabel, Input, Textarea } from "@/components/ui/Input";
+import { FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
 import { Alert } from "@/components/ui/Alert";
 import { useToast } from "@/components/ui/Toast";
 import { formatUGX } from "@/lib/utils";
@@ -19,19 +19,56 @@ interface LineItem {
   unit_price_ugx: number;
 }
 
-export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; defaultTitle?: string }) {
+const TIMELINE_OPTIONS = [
+  { value: "Same day (within 24 hours)", maxDays: 1 },
+  { value: "1–2 days", maxDays: 2 },
+  { value: "2–3 days", maxDays: 3 },
+  { value: "4–5 days", maxDays: 5 },
+  { value: "Within 1 week", maxDays: 7 },
+  { value: "Within 2 weeks", maxDays: 14 },
+  { value: "Within 1 month", maxDays: 30 },
+];
+
+export function QuotationBuilder({
+  leadId,
+  defaultTitle,
+  customerDeadlineDate,
+  requestType,
+}: {
+  leadId: string;
+  defaultTitle?: string;
+  customerDeadlineDate?: string | null;
+  requestType?: string | null;
+}) {
   const router = useRouter();
   const toast = useToast();
-  const [title, setTitle] = useState(defaultTitle ? `Quotation: ${defaultTitle}` : "");
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const hasFutureDeadline = Boolean(customerDeadlineDate && customerDeadlineDate >= todayIso);
+  const daysUntilDeadline = hasFutureDeadline && customerDeadlineDate
+    ? Math.max(1, Math.ceil((new Date(customerDeadlineDate).getTime() - Date.now()) / 86400_000))
+    : null;
+
+  const allowedTimelines = daysUntilDeadline
+    ? TIMELINE_OPTIONS.filter((o) => o.maxDays <= daysUntilDeadline)
+    : TIMELINE_OPTIONS;
+  const timelineChoices = allowedTimelines.length > 0 ? allowedTimelines : [TIMELINE_OPTIONS[0]];
+
+  const [title, setTitle] = useState(defaultTitle ? `Price Quote: ${defaultTitle}` : "");
   const [description, setDescription] = useState("");
+  const [includeDeliveryFee, setIncludeDeliveryFee] = useState(false);
   const [deliveryFee, setDeliveryFee] = useState("0");
+  const [includeLabourFee, setIncludeLabourFee] = useState(requestType === "service");
   const [labourFee, setLabourFee] = useState("0");
-  const [availability, setAvailability] = useState("In stock / Ready immediately");
-  const [deliveryTimeline, setDeliveryTimeline] = useState("2–3 business days");
+  const [availability, setAvailability] = useState("In stock / Ready now");
+  const [deliveryTimeline, setDeliveryTimeline] = useState(
+    timelineChoices[Math.min(1, timelineChoices.length - 1)].value
+  );
   const [warranty, setWarranty] = useState("");
   const [conditions, setConditions] = useState("");
   const [validUntil, setValidUntil] = useState(
-    new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10)
+    hasFutureDeadline && customerDeadlineDate
+      ? customerDeadlineDate
+      : new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10)
   );
   const [items, setItems] = useState<LineItem[]>([
     { item_name: "", description: "", quantity: 1, unit: "unit", unit_price_ugx: 0 },
@@ -39,8 +76,10 @@ export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; def
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const effectiveDeliveryFee = includeDeliveryFee ? Number(deliveryFee || 0) : 0;
+  const effectiveLabourFee = includeLabourFee ? Number(labourFee || 0) : 0;
   const subtotal = items.reduce((s, i) => s + Math.round(i.quantity * i.unit_price_ugx), 0);
-  const total = subtotal + Number(deliveryFee || 0) + Number(labourFee || 0);
+  const total = subtotal + effectiveDeliveryFee + effectiveLabourFee;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -52,8 +91,8 @@ export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; def
         lead_id: leadId,
         title,
         description,
-        delivery_fee_ugx: Number(deliveryFee || 0),
-        labour_fee_ugx: Number(labourFee || 0),
+        delivery_fee_ugx: effectiveDeliveryFee,
+        labour_fee_ugx: effectiveLabourFee,
         availability_summary: availability,
         delivery_timeline: deliveryTimeline,
         warranty_terms: warranty || null,
@@ -94,17 +133,30 @@ export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; def
 
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <FieldLabel htmlFor="qtitle" required>Quotation Title</FieldLabel>
+            <FieldLabel htmlFor="qtitle" required>Offer Title</FieldLabel>
             <Input id="qtitle" required value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div>
-            <FieldLabel htmlFor="qdesc" required>Scope &amp; Summary</FieldLabel>
-            <Textarea id="qdesc" required value={description} onChange={(e) => setDescription(e.target.value)} />
+            <FieldLabel htmlFor="qdesc" required>Offer Details</FieldLabel>
+            <Textarea
+              id="qdesc"
+              required
+              placeholder="Describe what you are offering (brand, model, condition, or what work is included)."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
           </div>
 
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium text-[var(--text-primary)]">Line Items</span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span className="text-sm font-medium text-[var(--text-primary)]">
+                  Products or Services You Are Pricing
+                </span>
+                <p className="text-xs text-[var(--text-muted)]">
+                  List each item or service and its price. Click Add Another Item if the customer asked for more than one thing.
+                </p>
+              </div>
               <Button
                 type="button"
                 variant="outline"
@@ -116,7 +168,7 @@ export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; def
                   ])
                 }
               >
-                <Plus className="h-3.5 w-3.5" /> Add Item
+                <Plus className="h-3.5 w-3.5" /> Add Another Item
               </Button>
             </div>
 
@@ -125,7 +177,7 @@ export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; def
                 <div className="sm:col-span-5">
                   <Input
                     required
-                    placeholder="Item or service name"
+                    placeholder="Product or service name (e.g. Dell Latitude 5420)"
                     value={item.item_name}
                     onChange={(e) => {
                       const next = [...items];
@@ -154,7 +206,7 @@ export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; def
                     type="number"
                     min="0"
                     required
-                    placeholder="Unit price (UGX)"
+                    placeholder="Price each (UGX)"
                     value={item.unit_price_ugx}
                     onChange={(e) => {
                       const next = [...items];
@@ -168,6 +220,7 @@ export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; def
                     <button
                       type="button"
                       onClick={() => setItems(items.filter((_, i) => i !== idx))}
+                      aria-label="Remove item"
                       className="text-red-600 hover:text-red-800"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -179,13 +232,54 @@ export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; def
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <FieldLabel htmlFor="dfee">Delivery Fee (UGX)</FieldLabel>
-              <Input id="dfee" type="number" min="0" value={deliveryFee} onChange={(e) => setDeliveryFee(e.target.value)} />
+            <div className="rounded-lg border border-[var(--border-subtle)] p-3.5 space-y-2.5">
+              <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
+                <input
+                  type="checkbox"
+                  checked={includeDeliveryFee}
+                  onChange={(e) => setIncludeDeliveryFee(e.target.checked)}
+                  className="h-4 w-4 rounded"
+                />
+                Add Delivery Fee (Optional)
+              </label>
+              <p className="text-xs text-[var(--text-muted)]">
+                Leave unchecked if the customer will pick up from your shop or delivery is free.
+              </p>
+              {includeDeliveryFee ? (
+                <Input
+                  id="dfee"
+                  type="number"
+                  min="0"
+                  placeholder="Delivery fee in UGX"
+                  value={deliveryFee}
+                  onChange={(e) => setDeliveryFee(e.target.value)}
+                />
+              ) : null}
             </div>
-            <div>
-              <FieldLabel htmlFor="lfee">Labour / Installation Fee (UGX)</FieldLabel>
-              <Input id="lfee" type="number" min="0" value={labourFee} onChange={(e) => setLabourFee(e.target.value)} />
+
+            <div className="rounded-lg border border-[var(--border-subtle)] p-3.5 space-y-2.5">
+              <label className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
+                <input
+                  type="checkbox"
+                  checked={includeLabourFee}
+                  onChange={(e) => setIncludeLabourFee(e.target.checked)}
+                  className="h-4 w-4 rounded"
+                />
+                Add Labour / Installation Fee (Optional)
+              </label>
+              <p className="text-xs text-[var(--text-muted)]">
+                Only check this for services or items that need installation or setup.
+              </p>
+              {includeLabourFee ? (
+                <Input
+                  id="lfee"
+                  type="number"
+                  min="0"
+                  placeholder="Labour / installation fee in UGX"
+                  value={labourFee}
+                  onChange={(e) => setLabourFee(e.target.value)}
+                />
+              ) : null}
             </div>
           </div>
 
@@ -195,12 +289,41 @@ export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; def
               <Input id="avail" required value={availability} onChange={(e) => setAvailability(e.target.value)} />
             </div>
             <div>
-              <FieldLabel htmlFor="timeline" required>Delivery Timeline</FieldLabel>
-              <Input id="timeline" required value={deliveryTimeline} onChange={(e) => setDeliveryTimeline(e.target.value)} />
+              <FieldLabel htmlFor="timeline" required>Delivery / Completion Time</FieldLabel>
+              <Select
+                id="timeline"
+                required
+                value={deliveryTimeline}
+                onChange={(e) => setDeliveryTimeline(e.target.value)}
+              >
+                {timelineChoices.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.value}
+                  </option>
+                ))}
+              </Select>
+              {hasFutureDeadline && customerDeadlineDate ? (
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  Customer deadline: {customerDeadlineDate} ({daysUntilDeadline} day{daysUntilDeadline === 1 ? "" : "s"} left)
+                </p>
+              ) : null}
             </div>
             <div>
-              <FieldLabel htmlFor="valid" required>Valid Until</FieldLabel>
-              <Input id="valid" type="date" required value={validUntil} onChange={(e) => setValidUntil(e.target.value)} />
+              <FieldLabel htmlFor="valid" required>Offer Valid Until</FieldLabel>
+              <Input
+                id="valid"
+                type="date"
+                required
+                min={todayIso}
+                max={hasFutureDeadline && customerDeadlineDate ? customerDeadlineDate : undefined}
+                value={validUntil}
+                onChange={(e) => setValidUntil(e.target.value)}
+              />
+              {hasFutureDeadline ? (
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  Set from customer&apos;s requested deadline.
+                </p>
+              ) : null}
             </div>
           </div>
 

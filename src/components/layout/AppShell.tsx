@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -14,8 +14,7 @@ import {
   User,
   Settings,
   Briefcase,
-  Target,
-  GitBranch,
+  ShoppingBag,
   Package,
   MapPin,
   BarChart3,
@@ -51,8 +50,8 @@ const ICON_MAP = {
   user: User,
   settings: Settings,
   business: Briefcase,
-  opportunities: Target,
-  pipeline: GitBranch,
+  opportunities: ShoppingBag,
+  pipeline: TrendingUp,
   catalogue: Package,
   locations: MapPin,
   analytics: BarChart3,
@@ -96,6 +95,9 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const toast = useToast();
+  const toastInfoRef = useRef(toast.info);
+  toastInfoRef.current = toast.info;
+  const lastCheckRef = useRef(0);
   const [collapsed, setCollapsed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [liveUnread, setLiveUnread] = useState<number | null>(null);
@@ -104,6 +106,10 @@ export function AppShell({
     let active = true;
 
     async function checkNotifications() {
+      const now = Date.now();
+      if (now - lastCheckRef.current < 15000) return;
+      lastCheckRef.current = now;
+
       try {
         const res = await fetch("/api/notifications/unread", { cache: "no-store" });
         if (!res.ok || !active) return;
@@ -128,7 +134,7 @@ export function AppShell({
           const fresh = latest.filter((n) => !seenSet.has(n.id));
           if (fresh.length > 0) {
             fresh.slice(0, 2).forEach((n) => {
-              toast.info(n.title, n.body);
+              toastInfoRef.current(n.title, n.body);
             });
             fresh.forEach((n) => seenSet.add(n.id));
             try {
@@ -143,16 +149,17 @@ export function AppShell({
       }
     }
 
-    checkNotifications();
-    const timer = setInterval(checkNotifications, 20000);
+    const initialTimer = setTimeout(checkNotifications, 5000);
+    const timer = setInterval(checkNotifications, 60000);
     const onFocus = () => checkNotifications();
     window.addEventListener("focus", onFocus);
     return () => {
       active = false;
+      clearTimeout(initialTimer);
       clearInterval(timer);
       window.removeEventListener("focus", onFocus);
     };
-  }, [toast]);
+  }, []);
 
   const resolvedNavItems = navItems.map((item) =>
     item.icon === "bell" && liveUnread !== null ? { ...item, badgeCount: liveUnread } : item

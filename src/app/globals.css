@@ -101,12 +101,13 @@ pre,
   box-shadow: var(--glass-shadow);
 }
 
-@supports (backdrop-filter: blur(14px)) {
+@supports (backdrop-filter: blur(8px)) {
   .liquid-glass {
     background-color: var(--glass-bg);
     border-color: var(--glass-border);
-    backdrop-filter: saturate(160%) blur(14px);
-    -webkit-backdrop-filter: saturate(160%) blur(14px);
+    backdrop-filter: saturate(130%) blur(8px);
+    -webkit-backdrop-filter: saturate(130%) blur(8px);
+    transform: translateZ(0);
   }
 }
 
