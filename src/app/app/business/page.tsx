@@ -101,7 +101,7 @@ export default async function MerchantDashboardPage() {
         <CardHeader className="flex flex-row items-center justify-between">
           <CardTitle>Recent Leads</CardTitle>
           <Link href="/app/business/leads" className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]">
-            Open pipeline â†’
+            Open pipeline →
           </Link>
         </CardHeader>
         <CardContent>

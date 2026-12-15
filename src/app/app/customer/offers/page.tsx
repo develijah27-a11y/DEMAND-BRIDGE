@@ -36,7 +36,7 @@ export default async function CustomerOffersPage() {
                     <div>
                       <p className="text-sm font-semibold text-[var(--text-primary)]">{q.title}</p>
                       <p className="text-xs text-[var(--text-muted)]">
-                        {biz?.name ?? "Merchant"} Â· Valid until {formatDate(q.valid_until)}
+                        {biz?.name ?? "Merchant"} · Valid until {formatDate(q.valid_until)}
                       </p>
                     </div>
                     <div className="text-right">

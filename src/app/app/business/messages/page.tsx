@@ -45,7 +45,7 @@ export default async function MerchantMessagesPage() {
                       {(req as { title?: string } | null)?.title ?? "Customer Conversation"}
                     </p>
                     <span className="text-xs text-[#356AE6] dark:text-[#8FB0FF]">
-                      Open chat Â· {formatDate(c.last_message_at)}
+                      Open chat · {formatDate(c.last_message_at)}
                     </span>
                   </CardContent>
                 </Card>

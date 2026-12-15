@@ -1,7 +1,11 @@
-import React from "react";
+import React, { useId } from "react";
 import { cn } from "@/lib/utils";
 
 export function BrandMark({ className }: { className?: string }) {
+  const uid = useId().replace(/:/g, "");
+  const bgId = `db-bg-${uid}`;
+  const goldId = `db-gold-${uid}`;
+
   return (
     <svg
       viewBox="0 0 64 64"
@@ -11,17 +15,17 @@ export function BrandMark({ className }: { className?: string }) {
       className={cn("h-9 w-9 shrink-0", className)}
     >
       <defs>
-        <linearGradient id="db-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+        <linearGradient id={bgId} x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#1E3A8A" />
           <stop offset="100%" stopColor="#0B1120" />
         </linearGradient>
-        <linearGradient id="db-gold" x1="8" y1="42" x2="56" y2="20" gradientUnits="userSpaceOnUse">
+        <linearGradient id={goldId} x1="8" y1="42" x2="56" y2="20" gradientUnits="userSpaceOnUse">
           <stop offset="0%" stopColor="#F59E0B" />
           <stop offset="50%" stopColor="#FBBF24" />
           <stop offset="100%" stopColor="#D97706" />
         </linearGradient>
       </defs>
-      <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#db-bg)" stroke="#356AE6" strokeOpacity="0.45" strokeWidth="1.5" />
+      <rect x="2" y="2" width="60" height="60" rx="14" fill={`url(#${bgId})`} stroke="#356AE6" strokeOpacity="0.45" strokeWidth="1.5" />
       {/* Bold White D */}
       <path
         d="M19 14H31C41.5 14 48 20.8 48 31C48 41.2 41.5 48 31 48H19V14ZM26.5 21V41H30.8C36.8 41 40.3 37.1 40.3 31C40.3 24.9 36.8 21 30.8 21H26.5Z"
@@ -30,12 +34,12 @@ export function BrandMark({ className }: { className?: string }) {
       {/* Blazing Gold Bridge Arch & Pillars */}
       <path
         d="M9 43C18 28 36 22 55 29C40 26.5 24 31 12 45L9 43Z"
-        fill="url(#db-gold)"
+        fill={`url(#${goldId})`}
       />
-      <rect x="26" y="31" width="3.5" height="9" rx="1" fill="url(#db-gold)" />
-      <rect x="33" y="29" width="3.5" height="11" rx="1" fill="url(#db-gold)" />
+      <rect x="26" y="31" width="3.5" height="9" rx="1" fill={`url(#${goldId})`} />
+      <rect x="33" y="29" width="3.5" height="11" rx="1" fill={`url(#${goldId})`} />
       {/* Bottom Gold Sweep */}
-      <path d="M12 57C28 57 45 53 58 46V52C48 58 30 60 12 57Z" fill="url(#db-gold)" />
+      <path d="M12 57C28 57 45 53 58 46V52C48 58 30 60 12 57Z" fill={`url(#${goldId})`} />
     </svg>
   );
 }

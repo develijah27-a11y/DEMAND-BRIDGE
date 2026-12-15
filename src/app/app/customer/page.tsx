@@ -123,7 +123,7 @@ export default async function CustomerDashboardPage() {
                   <div>
                     <p className="text-sm font-medium text-[var(--text-primary)]">{req.title}</p>
                     <p className="text-xs text-[var(--text-muted)]">
-                      {req.request_type.toUpperCase()} Â· {formatDate(req.created_at)}
+                      {req.request_type.toUpperCase()} · {formatDate(req.created_at)}
                     </p>
                   </div>
                   <Badge tone={req.status === "offers_received" ? "success" : "neutral"}>

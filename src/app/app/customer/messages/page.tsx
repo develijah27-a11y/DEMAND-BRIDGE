@@ -39,11 +39,11 @@ export default async function CustomerMessagesPage() {
                         {(biz as { name?: string } | null)?.name ?? "Merchant"}
                       </p>
                       <p className="text-xs text-[var(--text-secondary)]">
-                        Request: {(req as { title?: string } | null)?.title ?? "â€”"}
+                        Request: {(req as { title?: string } | null)?.title ?? "—"}
                       </p>
                     </div>
                     <span className="text-xs text-[#356AE6] dark:text-[#8FB0FF]">
-                      Open chat Â· {formatDate(c.last_message_at)}
+                      Open chat · {formatDate(c.last_message_at)}
                     </span>
                   </CardContent>
                 </Card>

@@ -47,9 +47,9 @@ export default async function MerchantBillingPage() {
                   <div>
                     <p className="text-sm font-medium text-[var(--text-primary)]">{rec.description}</p>
                     <p className="text-xs text-[var(--text-muted)]">
-                      {rec.charge_type.replace(/_/g, " ")} Â· {formatDate(rec.created_at)}
+                      {rec.charge_type.replace(/_/g, " ")} · {formatDate(rec.created_at)}
                       {rec.dispute_status && rec.dispute_status !== "none"
-                        ? ` Â· Dispute: ${rec.dispute_status}`
+                        ? ` · Dispute: ${rec.dispute_status}`
                         : ""}
                     </p>
                   </div>

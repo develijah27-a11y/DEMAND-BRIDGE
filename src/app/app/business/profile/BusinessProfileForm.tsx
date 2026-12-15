@@ -68,9 +68,12 @@ export function BusinessProfileForm({
 
       const successMsg = business
         ? "Business profile updated and synced."
-        : "Business profile registered and submitted for verification.";
+        : "Business profile saved! Next, submit your verification documents.";
       setFeedback({ type: "success", text: successMsg });
       toast.success("Business profile saved", successMsg);
+      if (!business) {
+        router.push("/app/business/verification?registered=1");
+      }
       router.refresh();
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to save business profile.";

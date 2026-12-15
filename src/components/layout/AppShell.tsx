@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import { BrandMark } from "@/components/ui/BrandLogo";
+import { useToast } from "@/components/ui/Toast";
 import { cn } from "@/lib/utils";
 
 const ICON_MAP = {
@@ -94,13 +95,73 @@ export function AppShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const toast = useToast();
   const [collapsed, setCollapsed] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [liveUnread, setLiveUnread] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    async function checkNotifications() {
+      try {
+        const res = await fetch("/api/notifications/unread", { cache: "no-store" });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as {
+          unreadCount?: number;
+          latest?: Array<{ id: string; title: string; body: string }>;
+        };
+        if (!active) return;
+        if (typeof data.unreadCount === "number") {
+          setLiveUnread(data.unreadCount);
+        }
+
+        const latest = data.latest ?? [];
+        if (latest.length > 0) {
+          let seen: string[] = [];
+          try {
+            seen = JSON.parse(sessionStorage.getItem("db-popped-notifs") || "[]") as string[];
+          } catch {
+            seen = [];
+          }
+          const seenSet = new Set(seen);
+          const fresh = latest.filter((n) => !seenSet.has(n.id));
+          if (fresh.length > 0) {
+            fresh.slice(0, 2).forEach((n) => {
+              toast.info(n.title, n.body);
+            });
+            fresh.forEach((n) => seenSet.add(n.id));
+            try {
+              sessionStorage.setItem("db-popped-notifs", JSON.stringify([...seenSet].slice(-50)));
+            } catch {
+              // ignore storage limits
+            }
+          }
+        }
+      } catch {
+        // ignore transient network errors
+      }
+    }
+
+    checkNotifications();
+    const timer = setInterval(checkNotifications, 20000);
+    const onFocus = () => checkNotifications();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [toast]);
+
+  const resolvedNavItems = navItems.map((item) =>
+    item.icon === "bell" && liveUnread !== null ? { ...item, badgeCount: liveUnread } : item
+  );
 
   const isFullscreenFlow = FULLSCREEN_PATHS.some((p) => pathname.startsWith(p));
-  const mobilePrimaryItems = navItems.filter((i) => i.mobilePrimary).slice(0, 4);
+  const mobilePrimaryItems = resolvedNavItems.filter((i) => i.mobilePrimary).slice(0, 4);
   const mobileFallbackItems =
-    mobilePrimaryItems.length > 0 ? mobilePrimaryItems : navItems.slice(0, 4);
+    mobilePrimaryItems.length > 0 ? mobilePrimaryItems : resolvedNavItems.slice(0, 4);
 
   const isItemActive = (href: string) =>
     pathname === href ||
@@ -163,7 +224,7 @@ export function AppShell({
         ) : null}
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-          {navItems.map((item) => {
+          {resolvedNavItems.map((item) => {
             const active = isItemActive(item.href);
             const Icon = item.icon ? ICON_MAP[item.icon] : LayoutDashboard;
 
@@ -244,8 +305,7 @@ export function AppShell({
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#356AE6] px-3 text-xs font-medium text-white hover:bg-[#2656C9] lg:hidden"
               >
                 <PlusCircle className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{primaryAction.label}</span>
-                <span className="sm:hidden">New</span>
+                <span>{primaryAction.label}</span>
               </Link>
             ) : null}
             <ThemeToggle />
@@ -287,7 +347,7 @@ export function AppShell({
               </button>
             </div>
             <div className="grid grid-cols-2 gap-1.5">
-              {navItems.map((item) => {
+              {resolvedNavItems.map((item) => {
                 const active = isItemActive(item.href);
                 const Icon = item.icon ? ICON_MAP[item.icon] : LayoutDashboard;
                 return (

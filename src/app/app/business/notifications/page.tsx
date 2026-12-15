@@ -66,7 +66,7 @@ export default async function MerchantNotificationsPage() {
                       href={n.action_url}
                       className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
                     >
-                      View details â†’
+                      View details →
                     </Link>
                   ) : null}
                   {!n.read_at ? (

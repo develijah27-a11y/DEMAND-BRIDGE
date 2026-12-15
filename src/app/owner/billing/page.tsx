@@ -32,9 +32,9 @@ export default async function OwnerBillingPage() {
               <Card key={p.id}>
                 <CardContent className="flex items-center justify-between p-4">
                   <div>
-                    <p className="text-sm font-semibold">{biz?.name} Â· {formatUGX(p.amount_ugx)}</p>
+                    <p className="text-sm font-semibold">{biz?.name} · {formatUGX(p.amount_ugx)}</p>
                     <p className="text-xs text-[var(--text-muted)]">
-                      {p.provider} Â· Ref: {p.provider_reference}
+                      {p.provider} · Ref: {p.provider_reference}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">

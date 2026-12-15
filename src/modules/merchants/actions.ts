@@ -10,6 +10,28 @@ import { slugify } from "@/lib/utils";
 import { writeAuditLog } from "@/modules/audit/logger";
 import { recomputeCoverageForBusiness } from "@/modules/locations/coverage";
 
+async function notifyAdminsAndOwners(title: string, body: string, linkUrl: string) {
+  const admin = createAdminClient();
+  const { data: admins } = await admin
+    .from("profiles")
+    .select("id")
+    .in("role", ["admin", "owner"])
+    .eq("is_active", true);
+
+  if (!admins || admins.length === 0) return;
+
+  await admin.from("notifications").insert(
+    admins.map((a) => ({
+      user_id: a.id,
+      type: "business_verification",
+      title,
+      body,
+      link_url: linkUrl,
+      channel: "in_app",
+    }))
+  );
+}
+
 export async function upsertBusinessProfileAction(
   input: unknown
 ): Promise<ActionResult<{ businessId: string }>> {
@@ -127,8 +149,16 @@ export async function upsertBusinessProfileAction(
       details: { name: data.name },
     });
 
+    await notifyAdminsAndOwners(
+      "New business awaiting verification",
+      `${data.name} registered and is waiting for verification review.`,
+      "/admin/verification"
+    );
+
     revalidatePath("/app/business");
     revalidatePath("/app/business/profile");
+    revalidatePath("/app/business/verification");
+    revalidatePath("/admin/verification");
     return { ok: true, data: { businessId: created.id } };
   } catch (err) {
     return toActionError(err);
@@ -253,6 +283,62 @@ export async function deleteBusinessCapabilityAction(capabilityId: string): Prom
     if (error) throw new AppError(error.message, "DB_ERROR", 500);
 
     revalidatePath("/app/business/catalogue");
+    return { ok: true, data: undefined };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function submitVerificationDocumentsAction(
+  documents: Array<{ storage_path: string; file_name: string; mime_type: string }>
+): Promise<ActionResult> {
+  try {
+    const auth = await assertRole(["merchant", "admin", "owner"]);
+    if (!documents || documents.length === 0) {
+      throw new AppError("Please upload at least one verification document.", "VALIDATION_ERROR", 400);
+    }
+
+    const admin = createAdminClient();
+    const { data: biz, error: findErr } = await admin
+      .from("businesses")
+      .select("id, name")
+      .eq("owner_profile_id", auth.userId)
+      .is("deleted_at", null)
+      .maybeSingle<{ id: string; name: string }>();
+
+    if (findErr || !biz) {
+      throw new AppError("Register your business profile first.", "NOT_FOUND", 404);
+    }
+
+    const { error: updErr } = await admin
+      .from("businesses")
+      .update({
+        verification_documents: documents,
+        verification_status: "pending_review",
+        last_active_at: new Date().toISOString(),
+      })
+      .eq("id", biz.id);
+
+    if (updErr) throw new AppError(updErr.message, "DB_ERROR", 500);
+
+    await writeAuditLog({
+      actorId: auth.userId,
+      actorRole: auth.profile.role,
+      action: "VERIFICATION_DOCUMENTS_SUBMITTED",
+      entityType: "businesses",
+      entityId: biz.id,
+      details: { document_count: documents.length },
+    });
+
+    await notifyAdminsAndOwners(
+      "Business verification submitted",
+      `${biz.name} submitted ${documents.length} verification document(s) for review.`,
+      "/admin/verification"
+    );
+
+    revalidatePath("/app/business");
+    revalidatePath("/app/business/verification");
+    revalidatePath("/admin/verification");
     return { ok: true, data: undefined };
   } catch (err) {
     return toActionError(err);

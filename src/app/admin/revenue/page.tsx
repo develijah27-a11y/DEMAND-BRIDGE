@@ -47,7 +47,7 @@ export default async function AdminRevenuePage() {
                   >
                     <div>
                       <p className="text-sm font-semibold text-[var(--text-primary)]">
-                        {(biz as { name?: string } | null)?.name ?? "Merchant"} Â· {formatUGX(d.amount_ugx)}
+                        {(biz as { name?: string } | null)?.name ?? "Merchant"} · {formatUGX(d.amount_ugx)}
                       </p>
                       <p className="text-xs text-[var(--text-secondary)]">Reason: {d.dispute_reason}</p>
                     </div>
@@ -108,10 +108,10 @@ export default async function AdminRevenuePage() {
                 <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
                   <div>
                     <p className="text-sm font-semibold text-[var(--text-primary)]">
-                      {(biz as { name?: string } | null)?.name ?? "Merchant"} Â· {formatUGX(p.amount_ugx)}
+                      {(biz as { name?: string } | null)?.name ?? "Merchant"} · {formatUGX(p.amount_ugx)}
                     </p>
                     <p className="text-xs text-[var(--text-muted)]">
-                      Provider: {p.provider} Â· Ref: <strong>{p.provider_reference}</strong> Â·{" "}
+                      Provider: {p.provider} · Ref: <strong>{p.provider_reference}</strong> ·{" "}
                       {formatDate(p.created_at)}
                     </p>
                   </div>

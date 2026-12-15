@@ -29,10 +29,10 @@ export default async function MerchantLeadsPage() {
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-          Lead Pipeline
+          Sales Pipeline
         </h1>
         <p className="text-sm text-[var(--text-secondary)]">
-          Manage accepted opportunities from initial review through quotation and sale outcome.
+          Track every customer order step-by-step: Accept Order → Send Price Quote → Contact Customer → Mark Won or Lost Sale.
         </p>
       </div>
 

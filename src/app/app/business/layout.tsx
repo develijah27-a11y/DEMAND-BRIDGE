@@ -18,17 +18,18 @@ export default async function MerchantLayout({
     .is("read_at", null);
 
   const navItems: NavItem[] = [
-    { href: "/app/business", label: "Overview", icon: "dashboard", mobilePrimary: true },
-    { href: "/app/business/opportunities", label: "Opportunities", shortLabel: "Opps", icon: "opportunities", mobilePrimary: true },
-    { href: "/app/business/quotations", label: "My Quotations", shortLabel: "Quotes", icon: "quotes", mobilePrimary: true },
-    { href: "/app/business/leads", label: "Lead Pipeline", shortLabel: "Pipeline", icon: "pipeline", mobilePrimary: true },
+    { href: "/app/business", label: "Home", shortLabel: "Home", icon: "dashboard", mobilePrimary: true },
+    { href: "/app/business/opportunities", label: "Customer Orders", shortLabel: "Orders", icon: "opportunities", mobilePrimary: true },
+    { href: "/app/business/quotations", label: "Price Quotes", shortLabel: "Quotes", icon: "quotes", mobilePrimary: true },
+    { href: "/app/business/leads", label: "Sales Pipeline", shortLabel: "Sales", icon: "pipeline", mobilePrimary: true },
     { href: "/app/business/messages", label: "Messages", icon: "messages" },
     { href: "/app/business/profile", label: "Business Profile", icon: "business" },
-    { href: "/app/business/catalogue", label: "Catalogue & Capabilities", icon: "catalogue" },
-    { href: "/app/business/locations", label: "Service Areas", icon: "locations" },
-    { href: "/app/business/analytics", label: "Analytics", icon: "analytics" },
-    { href: "/app/business/billing", label: "Billing & Transactions", icon: "billing" },
-    { href: "/app/business/subscription", label: "Subscription", icon: "subscription" },
+    { href: "/app/business/verification", label: "Business Verification", icon: "verification" },
+    { href: "/app/business/catalogue", label: "Products & Services", icon: "catalogue" },
+    { href: "/app/business/locations", label: "Delivery Districts", icon: "locations" },
+    { href: "/app/business/analytics", label: "Performance", icon: "analytics" },
+    { href: "/app/business/billing", label: "Billing & Payments", icon: "billing" },
+    { href: "/app/business/subscription", label: "Plan & Limits", icon: "subscription" },
     { href: "/app/business/notifications", label: "Notifications", icon: "bell", badgeCount: count ?? 0 },
     { href: "/app/business/settings", label: "Settings", icon: "settings" },
   ];
@@ -38,7 +39,6 @@ export default async function MerchantLayout({
       portalLabel="Merchant"
       userEmail={auth.email}
       navItems={navItems}
-      primaryAction={{ href: "/app/business/opportunities", label: "Opportunities" }}
     >
       {children}
     </AppShell>

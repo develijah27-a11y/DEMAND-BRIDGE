@@ -393,10 +393,10 @@ export function RequestWizard({
                     value={urgency}
                     onChange={(e) => setUrgency(e.target.value as RequestUrgency)}
                   >
-                    <option value="low">Low â€” Flexible</option>
+                    <option value="low">Low — Flexible</option>
                     <option value="normal">Normal</option>
-                    <option value="high">High â€” Needed soon</option>
-                    <option value="urgent">Urgent â€” Immediate</option>
+                    <option value="high">High — Needed soon</option>
+                    <option value="urgent">Urgent — Immediate</option>
                   </Select>
                 </div>
               </div>
