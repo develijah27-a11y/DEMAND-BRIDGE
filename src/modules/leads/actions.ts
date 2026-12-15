@@ -81,7 +81,7 @@ export async function respondToLeadAction(
 
     const effectiveFeeUgx = coveredByGrowthPlan ? 0 : lead.lead_fee_ugx;
 
-    const { error } = await supabase
+    const { error } = await admin
       .from("leads")
       .update({
         status: nextStatus,

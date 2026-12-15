@@ -23,7 +23,8 @@ export default async function CustomerDashboardPage() {
       .limit(10),
     supabase
       .from("quotations")
-      .select("id", { count: "exact", head: true })
+      .select("id, purchase_requests!inner(customer_id)", { count: "exact", head: true })
+      .eq("purchase_requests.customer_id", auth.userId)
       .in("status", ["submitted", "viewed", "shortlisted", "selected"]),
     getPublicCategories(),
   ]);

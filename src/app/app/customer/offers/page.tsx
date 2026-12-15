@@ -7,14 +7,15 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { formatUGX, formatDate } from "@/lib/utils";
 
 export default async function CustomerOffersPage() {
-  await requireRole(["customer"]);
+  const auth = await requireRole(["customer", "admin", "owner"]);
   const supabase = await createClient();
 
   const { data: quotes } = await supabase
     .from("quotations")
     .select(
-      "id, request_id, title, total_ugx, delivery_timeline, status, valid_until, businesses(name, verification_status)"
+      "id, request_id, title, total_ugx, delivery_timeline, status, valid_until, businesses(name, verification_status), purchase_requests!inner(customer_id)"
     )
+    .eq("purchase_requests.customer_id", auth.userId)
     .order("created_at", { ascending: false });
 
   const list = quotes ?? [];

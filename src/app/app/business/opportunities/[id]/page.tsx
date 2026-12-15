@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { formatDate, formatUGX } from "@/lib/utils";
-import { respondToLeadAction } from "@/modules/leads/actions";
+import { OpportunityRespondButtons } from "./OpportunityRespondButtons";
 
 export default async function MerchantOpportunityDetailPage({
   params,
@@ -89,45 +89,18 @@ export default async function MerchantOpportunityDetailPage({
             </div>
           ) : null}
 
-          <div className="flex flex-wrap gap-3 pt-2">
-            {lead.status === "new" ? (
-              <>
-                <form
-                  action={async () => {
-                    "use server";
-                    await respondToLeadAction(lead.id, "accept");
-                  }}
-                >
-                  <button
-                    type="submit"
-                    className="rounded-md bg-[#356AE6] px-4 py-2 text-sm font-medium text-white dark:bg-[#4B7FF0]"
-                  >
-                    Accept Opportunity
-                  </button>
-                </form>
-                <form
-                  action={async () => {
-                    "use server";
-                    await respondToLeadAction(lead.id, "decline");
-                  }}
-                >
-                  <button
-                    type="submit"
-                    className="rounded-md border border-[var(--border-subtle)] px-4 py-2 text-sm font-medium text-[var(--text-secondary)]"
-                  >
-                    Decline
-                  </button>
-                </form>
-              </>
-            ) : (
+          {lead.status === "new" ? (
+            <OpportunityRespondButtons leadId={lead.id} />
+          ) : (
+            <div className="flex flex-wrap gap-3 pt-2">
               <Link
                 href={`/app/business/quotations/new?leadId=${lead.id}`}
-                className="rounded-md bg-[#356AE6] px-4 py-2 text-sm font-medium text-white dark:bg-[#4B7FF0]"
+                className="inline-flex h-11 items-center justify-center rounded-lg bg-[#356AE6] px-5 text-sm font-semibold text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
               >
-                Submit Quotation
+                Send Price Quote
               </Link>
-            )}
-          </div>
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
