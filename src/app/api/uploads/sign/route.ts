@@ -20,7 +20,7 @@ const signUploadSchema = z.object({
     message: "Only JPEG, PNG, WebP images or PDF documents are allowed.",
   }),
   sizeBytes: z.number().int().positive().max(MAX_FILE_BYTES, "File must be 5 MB or smaller."),
-  purpose: z.enum(["request_attachment", "merchant_verification"]),
+  purpose: z.enum(["request_attachment", "merchant_verification", "quotation_photo"]),
 });
 
 export async function POST(request: Request) {

@@ -7,7 +7,7 @@ export interface UploadedFileRef {
 
 export async function uploadValidatedFile(
   file: File,
-  purpose: "request_attachment" | "merchant_verification"
+  purpose: "request_attachment" | "merchant_verification" | "quotation_photo"
 ): Promise<UploadedFileRef> {
   const signRes = await fetch("/api/uploads/sign", {
     method: "POST",

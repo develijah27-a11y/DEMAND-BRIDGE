@@ -44,23 +44,37 @@ export default async function OwnerDashboardPage() {
     { label: "Lead Conversion Rate", value: conversion },
   ];
 
+  const accents = [
+    "border-t-emerald-500",
+    "border-t-[#356AE6]",
+    "border-t-indigo-500",
+    "border-t-[#F59E0B]",
+    "border-t-rose-500",
+    "border-t-teal-500",
+    "border-t-sky-500",
+    "border-t-emerald-600",
+  ];
+
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
+      <div className="rounded-2xl bg-gradient-to-r from-[#0B1120] via-[#1E3A8A] to-[#2563EB] p-6 text-white shadow-[0_14px_34px_-12px_rgba(37,99,235,0.45)]">
+        <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+          Executive Suite
+        </p>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight">
           Platform Owner Control Centre
         </h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Real commercial metrics derived directly from database records.
+        <p className="mt-1 text-sm text-blue-100">
+          Live commercial revenue, subscriptions, qualified leads, and conversion metrics from PostgreSQL.
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {kpis.map((k) => (
-          <Card key={k.label}>
+        {kpis.map((k, idx) => (
+          <Card key={k.label} className={`border-t-2 ${accents[idx % accents.length]}`}>
             <CardContent className="p-5">
               <p className="text-xs font-medium text-[var(--text-muted)]">{k.label}</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--text-primary)]">
+              <p className="mt-1 text-xl font-bold tabular-nums text-[var(--text-primary)]">
                 {k.value}
               </p>
             </CardContent>

@@ -8,6 +8,7 @@ import { quotationSchema } from "@/modules/validation/schemas";
 import { toActionError, AppError, type ActionResult } from "@/lib/errors";
 import { trackPlatformEvent } from "@/modules/analytics/events";
 import { notify } from "@/modules/notifications/service";
+import { formatUGX } from "@/lib/utils";
 
 export async function submitQuotationAction(
   input: unknown
@@ -109,9 +110,9 @@ export async function submitQuotationAction(
       await notify({
         userId: req.customer_id,
         eventType: "QUOTATION_SUBMITTED",
-        title: "New quotation received",
-        body: `You received a new quotation for "${req.title}".`,
-        actionUrl: `/app/customer/requests/${lead.request_id}`,
+        title: "New price quote received",
+        body: `You received an offer for "${req.title}" — Total: ${formatUGX(total)}.`,
+        actionUrl: `/app/customer/offers/${quote.id}`,
       });
     }
 
@@ -125,6 +126,8 @@ export async function submitQuotationAction(
 
     revalidatePath("/app/business/quotations");
     revalidatePath("/app/business/leads");
+    revalidatePath("/app/customer/offers");
+    revalidatePath("/app/customer");
     return { ok: true, data: { quotationId: quote.id } };
   } catch (err) {
     return toActionError(err);

@@ -75,8 +75,8 @@ export const businessProfileSchema = z.object({
 
 export const quotationSchema = z.object({
   lead_id: z.string().uuid(),
-  title: z.string().min(4).max(160),
-  description: z.string().min(10).max(3000),
+  title: z.string().trim().min(2, "Offer title is required").max(160),
+  description: z.string().trim().max(3000).optional().default(""),
   delivery_fee_ugx: z.coerce.number().int().nonnegative().default(0),
   labour_fee_ugx: z.coerce.number().int().nonnegative().default(0),
   availability_summary: z.string().min(2).max(200),

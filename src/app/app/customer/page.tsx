@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { Plus, FileText, MessageSquare, CheckCircle } from "lucide-react";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
@@ -35,57 +35,68 @@ export default async function CustomerDashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
-            Welcome{auth.profile.full_name ? `, ${auth.profile.full_name}` : ""}
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Submit requests, compare verified business offers, and track outcomes.
-          </p>
+      <div className="rounded-2xl bg-gradient-to-r from-[#111827] via-[#1E3A8A] to-[#2563EB] p-6 text-white shadow-[0_14px_34px_-12px_rgba(37,99,235,0.45)]">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+              Customer Portal
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight">
+              Welcome{auth.profile.full_name ? `, ${auth.profile.full_name}` : ""}
+            </h1>
+            <p className="mt-1 text-sm text-blue-100">
+              Tell us what you need, compare offers from verified sellers, and confirm your purchase.
+            </p>
+          </div>
+          <Link
+            href="/app/customer/requests/new"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-[#F59E0B] px-5 text-sm font-semibold text-[#111827] shadow-md transition-colors hover:bg-[#FBBF24]"
+          >
+            <Plus className="h-4 w-4" />
+            New Request
+          </Link>
         </div>
-        <Link
-          href="/app/customer/requests/new"
-          className="inline-flex h-10 items-center gap-2 rounded-md bg-[#356AE6] px-4 text-sm font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
-        >
-          <Plus className="h-4 w-4" />
-          New Request
-        </Link>
       </div>
 
       {/* KPIs */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
+        <Card className="border-t-2 border-t-[#356AE6]">
           <CardContent className="flex items-center justify-between p-5">
             <div>
               <p className="text-xs font-medium text-[var(--text-muted)]">Active Requests</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {activeCount}
               </p>
             </div>
-            <FileText className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#356AE6]/10 text-[#356AE6] dark:bg-[#4B7FF0]/20 dark:text-[#8FB0FF]">
+              <FileText className="h-5 w-5" />
+            </span>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-t-2 border-t-[#F59E0B]">
           <CardContent className="flex items-center justify-between p-5">
             <div>
               <p className="text-xs font-medium text-[var(--text-muted)]">Offers Received</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {offersCount ?? 0}
               </p>
             </div>
-            <MessageSquare className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-500/12 text-amber-600 dark:bg-amber-500/20 dark:text-amber-400">
+              <MessageSquare className="h-5 w-5" />
+            </span>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="border-t-2 border-t-emerald-500">
           <CardContent className="flex items-center justify-between p-5">
             <div>
               <p className="text-xs font-medium text-[var(--text-muted)]">Total Requests</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {list.length}
               </p>
             </div>
-            <CheckCircle className="h-5 w-5 text-[#356AE6] dark:text-[#8FB0FF]" />
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
+              <CheckCircle className="h-5 w-5" />
+            </span>
           </CardContent>
         </Card>
       </div>

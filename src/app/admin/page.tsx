@@ -62,43 +62,60 @@ export default async function AdminDashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-            Administrator Operations Dashboard
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Manage verification, matching gaps, disputes, categories, and Uganda district coverage.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/admin/verification"
-            className="rounded-lg bg-[#356AE6] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
-          >
-            Verify Merchants ({pendingVerifCount ?? 0})
-          </Link>
-          <Link
-            href="/admin/revenue"
-            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-          >
-            Disputes ({openDisputes ?? 0}) &amp; Payments
-          </Link>
+      <div className="rounded-2xl bg-gradient-to-r from-[#111827] via-[#1E293B] to-[#356AE6] p-6 text-white shadow-[0_14px_34px_-12px_rgba(37,99,235,0.4)]">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+              Operations Control
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight">
+              Administrator Operations Dashboard
+            </h1>
+            <p className="mt-1 text-sm text-blue-100">
+              Verify businesses, resolve unfulfilled demand, and oversee Uganda district coverage.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/admin/verification"
+              className="rounded-xl bg-[#F59E0B] px-4 py-2.5 text-xs font-semibold text-[#111827] shadow-md hover:bg-[#FBBF24]"
+            >
+              Verify Merchants ({pendingVerifCount ?? 0})
+            </Link>
+            <Link
+              href="/admin/revenue"
+              className="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white hover:bg-white/20"
+            >
+              Disputes ({openDisputes ?? 0}) &amp; Payments
+            </Link>
+          </div>
         </div>
       </div>
 
       {/* KPI Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {metrics.map((m) => (
-          <Card key={m.label} className={m.warn ? "border-[#D99A45]/50" : ""}>
-            <CardContent className="p-4">
-              <p className="text-xs font-medium text-[var(--text-muted)]">{m.label}</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--text-primary)]">
-                {m.value}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
+        {metrics.map((m, idx) => {
+          const accents = [
+            "border-t-[#356AE6]",
+            "border-t-emerald-500",
+            "border-t-teal-500",
+            "border-t-[#F59E0B]",
+            "border-t-indigo-500",
+          ];
+          return (
+            <Card
+              key={m.label}
+              className={`border-t-2 ${m.warn ? "border-t-[#F59E0B] bg-amber-50/40 dark:bg-amber-950/10" : accents[idx % accents.length]}`}
+            >
+              <CardContent className="p-4">
+                <p className="text-xs font-medium text-[var(--text-muted)]">{m.label}</p>
+                <p className="mt-1 text-xl font-bold tabular-nums text-[var(--text-primary)]">
+                  {m.value}
+                </p>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       {/* Operational Action Queues */}

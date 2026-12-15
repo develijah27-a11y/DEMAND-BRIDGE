@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
@@ -60,36 +60,43 @@ export default async function MerchantDashboardPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-semibold text-[var(--text-primary)]">{business.name}</h1>
-          <div className="mt-1 flex items-center gap-2">
-            <Badge tone={business.verification_status === "verified" ? "success" : "warning"}>
-              Verification: {business.verification_status.replace(/_/g, " ")}
-            </Badge>
-            <Badge>{business.status}</Badge>
+      <div className="rounded-2xl bg-gradient-to-r from-[#111827] via-[#1E3A8A] to-[#2563EB] p-6 text-white shadow-[0_14px_34px_-12px_rgba(37,99,235,0.45)]">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-blue-200">
+              Merchant Business Hub
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight">{business.name}</h1>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-white/15 px-3 py-0.5 text-xs font-medium text-white">
+                Verification: {business.verification_status.replace(/_/g, " ")}
+              </span>
+              <span className="rounded-full bg-emerald-500/20 px-3 py-0.5 text-xs font-medium text-emerald-200">
+                Status: {business.status}
+              </span>
+            </div>
           </div>
+          <Link
+            href="/app/business/opportunities"
+            className="inline-flex h-11 shrink-0 items-center justify-center whitespace-nowrap rounded-xl bg-[#F59E0B] px-5 text-sm font-semibold text-[#111827] shadow-md transition-colors hover:bg-[#FBBF24]"
+          >
+            View Customer Orders ({newOpps})
+          </Link>
         </div>
-        <Link
-          href="/app/business/opportunities"
-          className="rounded-md bg-[#356AE6] px-4 py-2 text-sm font-medium text-white dark:bg-[#4B7FF0]"
-        >
-          View Opportunities ({newOpps})
-        </Link>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {[
-          { label: "New Opportunities", value: newOpps },
-          { label: "Active Pipeline", value: acceptedLeads },
-          { label: "Quotations Sent", value: quoteCount ?? 0 },
-          { label: "Confirmed Sales", value: wonLeads },
-          { label: "Conversion Rate", value: conversionRate },
+          { label: "New Orders", value: newOpps, accent: "border-t-[#F59E0B]" },
+          { label: "Active Sales", value: acceptedLeads, accent: "border-t-[#356AE6]" },
+          { label: "Quotes Sent", value: quoteCount ?? 0, accent: "border-t-indigo-500" },
+          { label: "Confirmed Sales", value: wonLeads, accent: "border-t-emerald-500" },
+          { label: "Win Rate", value: conversionRate, accent: "border-t-teal-500" },
         ].map((kpi) => (
-          <Card key={kpi.label}>
+          <Card key={kpi.label} className={`border-t-2 ${kpi.accent}`}>
             <CardContent className="p-4">
               <p className="text-xs font-medium text-[var(--text-muted)]">{kpi.label}</p>
-              <p className="mt-1 text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+              <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                 {kpi.value}
               </p>
             </CardContent>

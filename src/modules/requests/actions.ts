@@ -363,3 +363,134 @@ export async function confirmTransactionOutcomeAction(
     return toActionError(err);
   }
 }
+
+export async function confirmOfferPurchaseAction(
+  quotationId: string
+): Promise<ActionResult<{ conversationId?: string }>> {
+  try {
+    const auth = await assertRole(["customer"]);
+    const admin = createAdminClient();
+
+    const { data: quote } = await admin
+      .from("quotations")
+      .select("id, request_id, business_id, lead_id, total_ugx")
+      .eq("id", quotationId)
+      .single();
+
+    if (!quote) throw new AppError("Offer not found.", "NOT_FOUND", 404);
+
+    const { data: req } = await admin
+      .from("purchase_requests")
+      .select("id, customer_id, title")
+      .eq("id", quote.request_id)
+      .single();
+
+    if (!req || req.customer_id !== auth.userId) {
+      throw new AppError("Unauthorized.", "FORBIDDEN", 403);
+    }
+
+    const now = new Date().toISOString();
+
+    await admin
+      .from("quotations")
+      .update({ status: "selected", selected_at: now })
+      .eq("id", quotationId);
+
+    await admin
+      .from("quotations")
+      .update({ status: "rejected" })
+      .eq("request_id", quote.request_id)
+      .neq("id", quotationId)
+      .in("status", ["submitted", "viewed", "shortlisted"]);
+
+    await admin
+      .from("purchase_requests")
+      .update({ status: "fulfilled" })
+      .eq("id", quote.request_id);
+
+    await admin
+      .from("leads")
+      .update({ status: "won", won_at: now, contact_unlocked: true })
+      .eq("id", quote.lead_id);
+
+    await admin.from("lead_events").insert({
+      lead_id: quote.lead_id,
+      actor_id: auth.userId,
+      to_status: "won",
+      note: `Customer confirmed purchase (${quote.total_ugx} UGX)`,
+    });
+
+    await admin.from("transaction_outcomes").upsert(
+      {
+        request_id: quote.request_id,
+        selected_quotation_id: quotationId,
+        business_id: quote.business_id,
+        customer_id: auth.userId,
+        status: "confirmed_sale",
+        agreed_amount_ugx: quote.total_ugx,
+        customer_confirmed_at: now,
+      },
+      { onConflict: "request_id" }
+    );
+
+    const { data: conv } = await admin
+      .from("conversations")
+      .upsert(
+        {
+          request_id: quote.request_id,
+          lead_id: quote.lead_id,
+          customer_id: auth.userId,
+          business_id: quote.business_id,
+          is_active: true,
+        },
+        { onConflict: "lead_id" }
+      )
+      .select("id")
+      .single();
+
+    const { data: biz } = await admin
+      .from("businesses")
+      .select("owner_profile_id")
+      .eq("id", quote.business_id)
+      .single();
+
+    if (biz?.owner_profile_id) {
+      await notify({
+        userId: biz.owner_profile_id,
+        eventType: "OFFER_SELECTED",
+        title: "Sale confirmed!",
+        body: `A customer confirmed purchase of "${req.title}" for UGX ${quote.total_ugx.toLocaleString()}.`,
+        actionUrl: conv ? `/app/business/messages/${conv.id}` : `/app/business/leads/${quote.lead_id}`,
+      });
+    }
+
+    await trackPlatformEvent({
+      eventName: "OFFER_SELECTED",
+      actorId: auth.userId,
+      requestId: quote.request_id,
+      businessId: quote.business_id,
+      metadata: { quotation_id: quotationId },
+    });
+
+    await trackPlatformEvent({
+      eventName: "PURCHASE_CONFIRMED",
+      actorId: auth.userId,
+      requestId: quote.request_id,
+      businessId: quote.business_id,
+      metadata: { quotation_id: quotationId, amount_ugx: quote.total_ugx },
+    });
+
+    revalidatePath("/app/customer/offers");
+    revalidatePath(`/app/customer/offers/${quotationId}`);
+    revalidatePath(`/app/customer/requests/${quote.request_id}`);
+    revalidatePath("/app/business");
+    revalidatePath("/app/business/leads");
+    revalidatePath("/app/business/quotations");
+    revalidatePath("/admin");
+    revalidatePath("/owner");
+
+    return { ok: true, data: { conversationId: conv?.id } };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
