@@ -67,14 +67,16 @@ CREATE INDEX IF NOT EXISTS idx_order_changes_order ON order_change_requests(orde
 CREATE INDEX IF NOT EXISTS idx_quotations_request_status ON quotations(request_id, status);
 
 -- Updated-at trigger for orders
+DROP TRIGGER IF EXISTS trg_orders_updated_at ON orders;
 CREATE TRIGGER trg_orders_updated_at
   BEFORE UPDATE ON orders
-  FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 
 -- Row Level Security
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE order_change_requests ENABLE ROW LEVEL SECURITY;
 
+DROP POLICY IF EXISTS orders_read ON orders;
 CREATE POLICY orders_read ON orders FOR SELECT
   USING (
     customer_id = auth.uid()
@@ -82,6 +84,7 @@ CREATE POLICY orders_read ON orders FOR SELECT
     OR is_admin_or_owner()
   );
 
+DROP POLICY IF EXISTS order_change_requests_read ON order_change_requests;
 CREATE POLICY order_change_requests_read ON order_change_requests FOR SELECT
   USING (
     EXISTS (
