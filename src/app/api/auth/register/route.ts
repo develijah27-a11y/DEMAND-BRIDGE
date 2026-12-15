@@ -6,10 +6,22 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { checkRateLimit } from "@/lib/rate-limit";
 
 const registerSchema = z.object({
-  fullName: z.string().trim().min(2, "Full name is required").max(120),
+  fullName: z
+    .string()
+    .trim()
+    .min(2, "Full name is required")
+    .max(120, "Full name must be at most 120 characters"),
   email: z.string().trim().email("Enter a valid email address"),
-  phone: z.string().trim().max(30).optional().default(""),
-  password: z.string().min(8, "Password must be at least 8 characters").max(128),
+  phone: z
+    .string()
+    .trim()
+    .max(50, "Phone number must be at most 50 characters")
+    .optional()
+    .default(""),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(128, "Password must be at most 128 characters"),
   role: z.enum(["customer", "merchant"]).default("customer"),
 });
 
