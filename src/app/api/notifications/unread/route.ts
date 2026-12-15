@@ -22,7 +22,7 @@ export async function GET() {
       .is("read_at", null),
     supabase
       .from("notifications")
-      .select("id, title, body, link_url, created_at")
+      .select("id, title, body, action_url, created_at")
       .eq("user_id", auth.userId)
       .is("read_at", null)
       .order("created_at", { ascending: false })

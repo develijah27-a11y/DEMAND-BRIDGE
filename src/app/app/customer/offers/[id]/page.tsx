@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { formatDate, formatUGX } from "@/lib/utils";
 import { ConfirmPurchaseButton } from "./ConfirmPurchaseButton";
+import { ReviewSellerCard } from "./ReviewSellerCard";
 
 export default async function CustomerOfferDetailPage({
   params,
@@ -75,7 +76,7 @@ export default async function CustomerOfferDetailPage({
       .filter((x): x is { name: string; url: string } => Boolean(x));
   }
 
-  const [{ data: conv }, { data: orderPay }, { data: custWallet }] = await Promise.all([
+  const [{ data: conv }, { data: orderPay }, { data: custWallet }, { data: outcome }] = await Promise.all([
     admin
       .from("conversations")
       .select("id")
@@ -92,12 +93,27 @@ export default async function CustomerOfferDetailPage({
       .eq("owner_type", "customer")
       .eq("profile_id", auth.userId)
       .maybeSingle<{ available_balance_ugx: number }>(),
+    admin
+      .from("transaction_outcomes")
+      .select("id, status")
+      .eq("selected_quotation_id", quote.id)
+      .maybeSingle<{ id: string; status: string }>(),
   ]);
+
+  const { data: existingReview } =
+    outcome?.id
+      ? await admin
+          .from("reviews")
+          .select("rating, comment")
+          .eq("transaction_outcome_id", outcome.id)
+          .maybeSingle<{ rating: number; comment: string | null }>()
+      : { data: null };
 
   const orderPaymentStatus = orderPay?.status ?? null;
   const walletBalanceUgx = Number(custWallet?.available_balance_ugx ?? 0);
   const isConfirmed = quote.status === "selected";
   const isRejected = quote.status === "rejected";
+  const isConfirmedSale = outcome?.status === "confirmed_sale";
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -257,12 +273,23 @@ export default async function CustomerOfferDetailPage({
             </CardContent>
           </Card>
 
-          {orderPaymentStatus === "held_in_escrow" ? (
+          {(orderPaymentStatus === "held_in_escrow" ||
+            orderPaymentStatus === "disputed" ||
+            orderPaymentStatus === "refunded") ? (
             <ConfirmPurchaseButton
               quotationId={quote.id}
               totalUgx={quote.total_ugx}
               walletBalanceUgx={walletBalanceUgx}
               orderPaymentStatus={orderPaymentStatus}
+            />
+          ) : null}
+
+          {isConfirmedSale && auth.profile.role === "customer" ? (
+            <ReviewSellerCard
+              quotationId={quote.id}
+              businessName={biz?.name ?? "Seller"}
+              existingRating={existingReview?.rating ?? null}
+              existingComment={existingReview?.comment ?? null}
             />
           ) : null}
         </div>

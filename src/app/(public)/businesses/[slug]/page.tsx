@@ -1,9 +1,13 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isSupabaseConfigured } from "@/lib/env";
+import { getBusinessTrustStats } from "@/modules/reviews/queries";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
+import { formatDate } from "@/lib/utils";
 
 export default async function BusinessPublicDetailPage({
   params,
@@ -26,6 +30,19 @@ export default async function BusinessPublicDetailPage({
 
   if (!biz) notFound();
 
+  const admin = createAdminClient();
+  const [trustMap, { data: reviews }] = await Promise.all([
+    getBusinessTrustStats([biz.id]),
+    admin
+      .from("reviews")
+      .select("id, rating, comment, created_at, profiles(full_name)")
+      .eq("business_id", biz.id)
+      .eq("is_published", true)
+      .order("created_at", { ascending: false })
+      .limit(10),
+  ]);
+
+  const trust = trustMap[biz.id];
   const catNames = ((biz.business_categories as Array<{ categories: { name: string } | null }>) ?? [])
     .map((c) => c.categories?.name)
     .filter(Boolean);
@@ -35,14 +52,27 @@ export default async function BusinessPublicDetailPage({
   const capabilities = (biz.business_capabilities as Array<{ title: string; capability_type: string }>) ?? [];
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-14 sm:px-6 lg:px-8">
       <Card>
         <CardContent className="space-y-5 p-6 sm:p-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-2xl font-semibold text-[var(--text-primary)]">{biz.name}</h1>
-            <Badge tone={biz.verification_status === "verified" ? "success" : "neutral"}>
-              {biz.verification_status === "verified" ? "Verified Business" : "Pending Verification"}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              {trust && trust.reviewCount > 0 && trust.avgRating !== null ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-3 py-1 text-xs font-semibold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                  <Star className="h-3.5 w-3.5 fill-current" />
+                  {trust.avgRating} ({trust.reviewCount} verified review{trust.reviewCount === 1 ? "" : "s"})
+                </span>
+              ) : null}
+              {trust && trust.confirmedSales > 0 ? (
+                <Badge tone="neutral">
+                  {trust.confirmedSales} confirmed sale{trust.confirmedSales === 1 ? "" : "s"}
+                </Badge>
+              ) : null}
+              <Badge tone={biz.verification_status === "verified" ? "success" : "neutral"}>
+                {biz.verification_status === "verified" ? "Verified Business" : "Pending Verification"}
+              </Badge>
+            </div>
           </div>
           {biz.description ? (
             <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{biz.description}</p>
@@ -92,6 +122,41 @@ export default async function BusinessPublicDetailPage({
           </div>
         </CardContent>
       </Card>
+
+      {(reviews ?? []).length > 0 ? (
+        <Card>
+          <CardContent className="space-y-4 p-6 sm:p-8">
+            <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+              Verified Customer Reviews ({trust?.reviewCount ?? reviews?.length})
+            </h2>
+            <div className="space-y-3">
+              {(reviews ?? []).map((r) => {
+                const prof = (Array.isArray(r.profiles) ? r.profiles[0] : r.profiles) as {
+                  full_name?: string | null;
+                } | null;
+                const firstName = prof?.full_name?.trim().split(/\s+/)[0] || "Verified Buyer";
+                return (
+                  <div
+                    key={r.id}
+                    className="rounded-lg border border-[var(--border-subtle)] p-4 text-sm"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-[var(--text-primary)]">{firstName}</span>
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                        <Star className="h-3.5 w-3.5 fill-current" /> {r.rating} / 5
+                      </span>
+                    </div>
+                    {r.comment ? (
+                      <p className="mt-1.5 text-[var(--text-secondary)]">{r.comment}</p>
+                    ) : null}
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">{formatDate(r.created_at)}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

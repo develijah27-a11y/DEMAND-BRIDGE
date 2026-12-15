@@ -9,28 +9,7 @@ import { toActionError, AppError, type ActionResult } from "@/lib/errors";
 import { slugify } from "@/lib/utils";
 import { writeAuditLog } from "@/modules/audit/logger";
 import { recomputeCoverageForBusiness } from "@/modules/locations/coverage";
-
-async function notifyAdminsAndOwners(title: string, body: string, linkUrl: string) {
-  const admin = createAdminClient();
-  const { data: admins } = await admin
-    .from("profiles")
-    .select("id")
-    .in("role", ["admin", "owner"])
-    .eq("is_active", true);
-
-  if (!admins || admins.length === 0) return;
-
-  await admin.from("notifications").insert(
-    admins.map((a) => ({
-      user_id: a.id,
-      type: "business_verification",
-      title,
-      body,
-      link_url: linkUrl,
-      channel: "in_app",
-    }))
-  );
-}
+import { notifyAdminsAndOwners } from "@/modules/notifications/service";
 
 export async function upsertBusinessProfileAction(
   input: unknown
@@ -149,11 +128,12 @@ export async function upsertBusinessProfileAction(
       details: { name: data.name },
     });
 
-    await notifyAdminsAndOwners(
-      "New business awaiting verification",
-      `${data.name} registered and is waiting for verification review.`,
-      "/admin/verification"
-    );
+    await notifyAdminsAndOwners({
+      eventType: "BUSINESS_VERIFICATION",
+      title: "New business awaiting verification",
+      body: `${data.name} registered and is waiting for verification review.`,
+      actionUrl: "/admin/verification",
+    });
 
     revalidatePath("/app/business");
     revalidatePath("/app/business/profile");
@@ -330,11 +310,12 @@ export async function submitVerificationDocumentsAction(
       details: { document_count: documents.length },
     });
 
-    await notifyAdminsAndOwners(
-      "Business verification submitted",
-      `${biz.name} submitted ${documents.length} verification document(s) for review.`,
-      "/admin/verification"
-    );
+    await notifyAdminsAndOwners({
+      eventType: "BUSINESS_VERIFICATION",
+      title: "Business verification submitted",
+      body: `${biz.name} submitted ${documents.length} verification document(s) for review.`,
+      actionUrl: "/admin/verification",
+    });
 
     revalidatePath("/app/business");
     revalidatePath("/app/business/verification");

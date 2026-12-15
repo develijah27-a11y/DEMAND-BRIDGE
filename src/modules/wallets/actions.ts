@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { assertRole } from "@/modules/auth/session";
 import { toActionError, AppError, type ActionResult } from "@/lib/errors";
-import { notify } from "@/modules/notifications/service";
+import { notify, notifyAdminsAndOwners } from "@/modules/notifications/service";
 import { writeAuditLog } from "@/modules/audit/logger";
 import { trackPlatformEvent } from "@/modules/analytics/events";
 import { formatUGX } from "@/lib/utils";
@@ -88,26 +88,6 @@ export async function ensurePlatformWallet(): Promise<WalletRow> {
   return created;
 }
 
-async function notifyAdmins(title: string, body: string, linkUrl: string) {
-  const admin = createAdminClient();
-  const { data: admins } = await admin
-    .from("profiles")
-    .select("id")
-    .in("role", ["admin", "owner"])
-    .eq("is_active", true);
-  if (!admins?.length) return;
-  await admin.from("notifications").insert(
-    admins.map((a) => ({
-      user_id: a.id,
-      type: "billing_event",
-      title,
-      body,
-      link_url: linkUrl,
-      channel: "in_app",
-    }))
-  );
-}
-
 export async function requestCustomerTopupAction(params: {
   amountUgx: number;
   provider: "mtn_momo" | "airtel_money" | "bank_transfer";
@@ -140,11 +120,12 @@ export async function requestCustomerTopupAction(params: {
 
     if (error) throw new AppError(error.message, "DB_ERROR", 500);
 
-    await notifyAdmins(
-      "Customer wallet top-up pending",
-      `Top-up of ${formatUGX(amount)} (${params.provider}) ref: ${params.providerReference.trim()}`,
-      "/admin/wallet"
-    );
+    await notifyAdminsAndOwners({
+      eventType: "BILLING_EVENT",
+      title: "Customer wallet top-up pending",
+      body: `Top-up of ${formatUGX(amount)} (${params.provider}) ref: ${params.providerReference.trim()}`,
+      actionUrl: "/admin/wallet",
+    });
 
     revalidatePath("/app/customer/wallet");
     revalidatePath("/admin/wallet");
@@ -399,11 +380,12 @@ export async function payForOfferAction(params: {
       { onConflict: "quotation_id" }
     );
 
-    await notifyAdmins(
-      "Order payment awaiting verification",
-      `${formatUGX(gross)} via ${params.paymentMethod} (Ref: ${params.providerReference.trim()}) for "${req.title}"`,
-      "/admin/wallet"
-    );
+    await notifyAdminsAndOwners({
+      eventType: "BILLING_EVENT",
+      title: "Order payment awaiting verification",
+      body: `${formatUGX(gross)} via ${params.paymentMethod} (Ref: ${params.providerReference.trim()}) for "${req.title}"`,
+      actionUrl: "/admin/wallet",
+    });
 
     revalidatePath(`/app/customer/offers/${quote.id}`);
     revalidatePath("/admin/wallet");
@@ -509,6 +491,132 @@ export async function verifyOrderPaymentAction(
   }
 }
 
+async function executeEscrowRelease(params: {
+  admin: ReturnType<typeof createAdminClient>;
+  op: {
+    id: string;
+    quotation_id: string;
+    request_id: string;
+    customer_id: string;
+    business_id: string;
+    gross_amount_ugx: number;
+    platform_fee_rate: number;
+    platform_fee_ugx: number;
+    merchant_net_ugx: number;
+    quotations?: { lead_id?: string } | { lead_id?: string }[] | null;
+    purchase_requests?: { title?: string } | { title?: string }[] | null;
+  };
+  actorId: string;
+}) {
+  const { admin, op, actorId } = params;
+  const now = new Date().toISOString();
+  const merchantNet = Number(op.merchant_net_ugx);
+  const platformFee = Number(op.platform_fee_ugx);
+  const reqObj = Array.isArray(op.purchase_requests)
+    ? op.purchase_requests[0]
+    : op.purchase_requests;
+  const quoteObj = Array.isArray(op.quotations) ? op.quotations[0] : op.quotations;
+  const reqTitle = reqObj?.title ?? "Order";
+
+  // 1. Release net amount to Merchant Wallet
+  const merchantWallet = await ensureMerchantWallet(op.business_id);
+  const nextMerchAvail = Number(merchantWallet.available_balance_ugx) + merchantNet;
+  const nextMerchEscrow = Math.max(0, Number(merchantWallet.escrow_balance_ugx) - merchantNet);
+
+  await admin
+    .from("wallets")
+    .update({
+      available_balance_ugx: nextMerchAvail,
+      escrow_balance_ugx: nextMerchEscrow,
+      total_earned_ugx: Number(merchantWallet.total_earned_ugx) + merchantNet,
+      total_fees_paid_ugx: Number(merchantWallet.total_fees_paid_ugx) + platformFee,
+      updated_at: now,
+    })
+    .eq("id", merchantWallet.id);
+
+  await admin.from("wallet_transactions").insert({
+    wallet_id: merchantWallet.id,
+    tx_type: "sale_credit",
+    amount_ugx: merchantNet,
+    balance_after_ugx: nextMerchAvail,
+    reference_type: "order_payment",
+    reference_id: op.id,
+    description: `Sale released for "${reqTitle}" (after ${formatUGX(platformFee)} platform fee)`,
+    status: "completed",
+    created_by: actorId,
+  });
+
+  // 2. Credit Platform Fee to Admin/Platform Wallet
+  const platformWallet = await ensurePlatformWallet();
+  const nextPlatAvail = Number(platformWallet.available_balance_ugx) + platformFee;
+  await admin
+    .from("wallets")
+    .update({
+      available_balance_ugx: nextPlatAvail,
+      total_earned_ugx: Number(platformWallet.total_earned_ugx) + platformFee,
+      updated_at: now,
+    })
+    .eq("id", platformWallet.id);
+
+  await admin.from("wallet_transactions").insert({
+    wallet_id: platformWallet.id,
+    tx_type: "platform_fee_credit",
+    amount_ugx: platformFee,
+    balance_after_ugx: nextPlatAvail,
+    reference_type: "order_payment",
+    reference_id: op.id,
+    description: `Platform fee (${Math.round(Number(op.platform_fee_rate) * 100)}%) from "${reqTitle}"`,
+    status: "completed",
+    created_by: actorId,
+  });
+
+  // 3. Mark order payment, lead, request, and outcome complete
+  await admin
+    .from("order_payments")
+    .update({ status: "released_to_merchant", released_at: now, updated_at: now })
+    .eq("id", op.id);
+
+  if (quoteObj?.lead_id) {
+    await admin.from("leads").update({ status: "won", won_at: now }).eq("id", quoteObj.lead_id);
+  }
+  await admin.from("purchase_requests").update({ status: "fulfilled" }).eq("id", op.request_id);
+  await admin.from("transaction_outcomes").upsert(
+    {
+      request_id: op.request_id,
+      selected_quotation_id: op.quotation_id,
+      business_id: op.business_id,
+      customer_id: op.customer_id,
+      status: "confirmed_sale",
+      agreed_amount_ugx: op.gross_amount_ugx,
+      customer_confirmed_at: now,
+    },
+    { onConflict: "request_id" }
+  );
+
+  const { data: biz } = await admin
+    .from("businesses")
+    .select("owner_profile_id")
+    .eq("id", op.business_id)
+    .single();
+  if (biz?.owner_profile_id) {
+    await notify({
+      userId: biz.owner_profile_id,
+      eventType: "BILLING_EVENT",
+      title: "Funds released to your wallet!",
+      body: `${formatUGX(merchantNet)} from "${reqTitle}" is now available to withdraw (${formatUGX(platformFee)} platform fee deducted).`,
+      actionUrl: "/app/business/wallet",
+    });
+  }
+
+  await trackPlatformEvent({
+    eventName: "PURCHASE_CONFIRMED",
+    actorId,
+    requestId: op.request_id,
+    businessId: op.business_id,
+    metadata: { gross_ugx: op.gross_amount_ugx, fee_ugx: platformFee, net_ugx: merchantNet },
+  });
+}
+
 export async function confirmDeliveryAndReleaseFundsAction(
   quotationId: string
 ): Promise<ActionResult> {
@@ -530,109 +638,7 @@ export async function confirmDeliveryAndReleaseFundsAction(
       throw new AppError("Funds can only be released from escrow.", "INVALID_STATE", 400);
     }
 
-    const now = new Date().toISOString();
-    const merchantNet = Number(op.merchant_net_ugx);
-    const platformFee = Number(op.platform_fee_ugx);
-    const reqTitle = (op.purchase_requests as { title?: string } | null)?.title ?? "Order";
-
-    // 1. Release net amount to Merchant Wallet
-    const merchantWallet = await ensureMerchantWallet(op.business_id);
-    const nextMerchAvail = Number(merchantWallet.available_balance_ugx) + merchantNet;
-    const nextMerchEscrow = Math.max(0, Number(merchantWallet.escrow_balance_ugx) - merchantNet);
-
-    await admin
-      .from("wallets")
-      .update({
-        available_balance_ugx: nextMerchAvail,
-        escrow_balance_ugx: nextMerchEscrow,
-        total_earned_ugx: Number(merchantWallet.total_earned_ugx) + merchantNet,
-        total_fees_paid_ugx: Number(merchantWallet.total_fees_paid_ugx) + platformFee,
-        updated_at: now,
-      })
-      .eq("id", merchantWallet.id);
-
-    await admin.from("wallet_transactions").insert({
-      wallet_id: merchantWallet.id,
-      tx_type: "sale_credit",
-      amount_ugx: merchantNet,
-      balance_after_ugx: nextMerchAvail,
-      reference_type: "order_payment",
-      reference_id: op.id,
-      description: `Sale released for "${reqTitle}" (after ${formatUGX(platformFee)} platform fee)`,
-      status: "completed",
-      created_by: auth.userId,
-    });
-
-    // 2. Credit Platform Fee to Admin/Platform Wallet
-    const platformWallet = await ensurePlatformWallet();
-    const nextPlatAvail = Number(platformWallet.available_balance_ugx) + platformFee;
-    await admin
-      .from("wallets")
-      .update({
-        available_balance_ugx: nextPlatAvail,
-        total_earned_ugx: Number(platformWallet.total_earned_ugx) + platformFee,
-        updated_at: now,
-      })
-      .eq("id", platformWallet.id);
-
-    await admin.from("wallet_transactions").insert({
-      wallet_id: platformWallet.id,
-      tx_type: "platform_fee_credit",
-      amount_ugx: platformFee,
-      balance_after_ugx: nextPlatAvail,
-      reference_type: "order_payment",
-      reference_id: op.id,
-      description: `Platform fee (${Math.round(Number(op.platform_fee_rate) * 100)}%) from "${reqTitle}"`,
-      status: "completed",
-      created_by: auth.userId,
-    });
-
-    // 3. Mark order payment, lead, request, and outcome complete
-    await admin
-      .from("order_payments")
-      .update({ status: "released_to_merchant", released_at: now, updated_at: now })
-      .eq("id", op.id);
-
-    const leadId = (op.quotations as { lead_id?: string } | null)?.lead_id;
-    if (leadId) {
-      await admin.from("leads").update({ status: "won", won_at: now }).eq("id", leadId);
-    }
-    await admin.from("purchase_requests").update({ status: "fulfilled" }).eq("id", op.request_id);
-    await admin.from("transaction_outcomes").upsert(
-      {
-        request_id: op.request_id,
-        selected_quotation_id: quotationId,
-        business_id: op.business_id,
-        customer_id: op.customer_id,
-        status: "confirmed_sale",
-        agreed_amount_ugx: op.gross_amount_ugx,
-        customer_confirmed_at: now,
-      },
-      { onConflict: "request_id" }
-    );
-
-    const { data: biz } = await admin
-      .from("businesses")
-      .select("owner_profile_id")
-      .eq("id", op.business_id)
-      .single();
-    if (biz?.owner_profile_id) {
-      await notify({
-        userId: biz.owner_profile_id,
-        eventType: "BILLING_EVENT",
-        title: "Funds released to your wallet!",
-        body: `${formatUGX(merchantNet)} from "${reqTitle}" is now available to withdraw (${formatUGX(platformFee)} platform fee deducted).`,
-        actionUrl: "/app/business/wallet",
-      });
-    }
-
-    await trackPlatformEvent({
-      eventName: "PURCHASE_CONFIRMED",
-      actorId: auth.userId,
-      requestId: op.request_id,
-      businessId: op.business_id,
-      metadata: { gross_ugx: op.gross_amount_ugx, fee_ugx: platformFee, net_ugx: merchantNet },
-    });
+    await executeEscrowRelease({ admin, op, actorId: auth.userId });
 
     revalidatePath(`/app/customer/offers/${quotationId}`);
     revalidatePath("/app/business/wallet");
@@ -712,11 +718,12 @@ export async function requestMerchantPayoutAction(params: {
       created_by: auth.userId,
     });
 
-    await notifyAdmins(
-      "Merchant withdrawal requested",
-      `${biz.name} requested ${formatUGX(amount)} to ${params.payoutMethod} (${params.accountNumber.trim()}).`,
-      "/admin/wallet"
-    );
+    await notifyAdminsAndOwners({
+      eventType: "BILLING_EVENT",
+      title: "Merchant withdrawal requested",
+      body: `${biz.name} requested ${formatUGX(amount)} to ${params.payoutMethod} (${params.accountNumber.trim()}).`,
+      actionUrl: "/admin/wallet",
+    });
 
     revalidatePath("/app/business/wallet");
     revalidatePath("/admin/wallet");
@@ -832,6 +839,280 @@ export async function processMerchantPayoutAction(params: {
 
     revalidatePath("/admin/wallet");
     revalidatePath("/app/business/wallet");
+    return { ok: true, data: undefined };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function updatePlatformCommissionRateAction(
+  ratePercent: number
+): Promise<ActionResult<{ ratePercent: number }>> {
+  try {
+    const auth = await assertRole(["admin", "owner"]);
+    const pct = Number(ratePercent);
+    if (!Number.isFinite(pct) || pct < 0 || pct > 30) {
+      throw new AppError("Commission rate must be between 0% and 30%.", "VALIDATION_ERROR", 400);
+    }
+
+    const rate = Math.round(pct * 100) / 10000;
+    const admin = createAdminClient();
+
+    const { error } = await admin.from("platform_settings").upsert(
+      {
+        key: "platform_commission_rate",
+        value: { rate },
+        description: "Platform fee rate deducted from completed order payments before merchant payout",
+        updated_by: auth.userId,
+      },
+      { onConflict: "key" }
+    );
+    if (error) throw new AppError(error.message, "DB_ERROR", 500);
+
+    await writeAuditLog({
+      actorId: auth.userId,
+      actorRole: auth.profile.role,
+      action: "COMMISSION_RATE_UPDATED",
+      entityType: "platform_settings",
+      details: { rate_percent: pct, rate },
+      isSensitive: true,
+    });
+
+    revalidatePath("/admin/wallet");
+    revalidatePath("/app/business/wallet");
+    revalidatePath("/owner");
+    return { ok: true, data: { ratePercent: pct } };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function disputeOrderPaymentAction(params: {
+  quotationId: string;
+  reason: string;
+}): Promise<ActionResult> {
+  try {
+    const auth = await assertRole(["customer"]);
+    const reason = params.reason.trim();
+    if (reason.length < 5) {
+      throw new AppError("Describe the delivery issue (minimum 5 characters).", "VALIDATION_ERROR", 400);
+    }
+
+    const admin = createAdminClient();
+    const { data: op } = await admin
+      .from("order_payments")
+      .select("id, request_id, customer_id, business_id, gross_amount_ugx, status, purchase_requests(title)")
+      .eq("quotation_id", params.quotationId)
+      .single();
+
+    if (!op) throw new AppError("Order payment not found.", "NOT_FOUND", 404);
+    if (op.customer_id !== auth.userId) {
+      throw new AppError("Unauthorized.", "FORBIDDEN", 403);
+    }
+    if (op.status !== "held_in_escrow") {
+      throw new AppError("Only orders held in escrow can be disputed.", "INVALID_STATE", 400);
+    }
+
+    const reqTitle =
+      (Array.isArray(op.purchase_requests) ? op.purchase_requests[0] : op.purchase_requests)
+        ?.title ?? "Order";
+
+    const { error: updErr } = await admin
+      .from("order_payments")
+      .update({ status: "disputed", updated_at: new Date().toISOString() })
+      .eq("id", op.id);
+    if (updErr) throw new AppError(updErr.message, "DB_ERROR", 500);
+
+    await admin.from("complaints").insert({
+      reporter_id: auth.userId,
+      against_business_id: op.business_id,
+      request_id: op.request_id,
+      subject: `Escrow delivery dispute: ${reqTitle}`,
+      description: reason,
+      status: "open",
+    });
+
+    const { data: biz } = await admin
+      .from("businesses")
+      .select("owner_profile_id, name")
+      .eq("id", op.business_id)
+      .single();
+
+    if (biz?.owner_profile_id) {
+      await notify({
+        userId: biz.owner_profile_id,
+        eventType: "ESCROW_DISPUTE",
+        title: "Escrow delivery issue reported",
+        body: `A customer reported an issue with "${reqTitle}" (${formatUGX(op.gross_amount_ugx)} frozen in escrow): ${reason}`,
+        actionUrl: "/app/business/wallet",
+      });
+    }
+
+    await notifyAdminsAndOwners({
+      eventType: "ESCROW_DISPUTE",
+      title: "Escrow dispute requires review",
+      body: `Customer disputed "${reqTitle}" (${formatUGX(op.gross_amount_ugx)}) with ${biz?.name ?? "merchant"}: ${reason}`,
+      actionUrl: "/admin/wallet",
+    });
+
+    await writeAuditLog({
+      actorId: auth.userId,
+      actorRole: auth.profile.role,
+      action: "ESCROW_DISPUTE_OPENED",
+      entityType: "order_payments",
+      entityId: op.id,
+      details: { reason },
+    });
+
+    revalidatePath(`/app/customer/offers/${params.quotationId}`);
+    revalidatePath("/admin/wallet");
+    revalidatePath("/admin/complaints");
+    revalidatePath("/app/business/wallet");
+    return { ok: true, data: undefined };
+  } catch (err) {
+    return toActionError(err);
+  }
+}
+
+export async function resolveEscrowDisputeAction(params: {
+  orderPaymentId: string;
+  decision: "refund_customer" | "release_merchant";
+  notes?: string;
+}): Promise<ActionResult> {
+  try {
+    const auth = await assertRole(["admin", "owner"]);
+    const admin = createAdminClient();
+
+    const { data: op } = await admin
+      .from("order_payments")
+      .select("*, quotations(lead_id), purchase_requests(title)")
+      .eq("id", params.orderPaymentId)
+      .single();
+
+    if (!op) throw new AppError("Order payment not found.", "NOT_FOUND", 404);
+    if (op.status !== "disputed" && op.status !== "held_in_escrow") {
+      throw new AppError("This order is no longer held in escrow.", "INVALID_STATE", 400);
+    }
+
+    const now = new Date().toISOString();
+    const reqObj = Array.isArray(op.purchase_requests)
+      ? op.purchase_requests[0]
+      : op.purchase_requests;
+    const reqTitle = reqObj?.title ?? "Order";
+
+    if (params.decision === "release_merchant") {
+      await executeEscrowRelease({ admin, op, actorId: auth.userId });
+
+      await admin
+        .from("complaints")
+        .update({
+          status: "resolved",
+          resolution_notes: params.notes?.trim() || "Escrow released to merchant by admin.",
+          resolved_by: auth.userId,
+          resolved_at: now,
+        })
+        .eq("request_id", op.request_id)
+        .eq("status", "open");
+
+      await notify({
+        userId: op.customer_id,
+        eventType: "BILLING_EVENT",
+        title: "Escrow dispute resolved",
+        body: `Your escrow dispute for "${reqTitle}" was resolved and funds were released to the seller.`,
+        actionUrl: `/app/customer/offers/${op.quotation_id}`,
+      });
+    } else {
+      const merchantWallet = await ensureMerchantWallet(op.business_id);
+      const nextMerchEscrow = Math.max(
+        0,
+        Number(merchantWallet.escrow_balance_ugx) - Number(op.merchant_net_ugx)
+      );
+      await admin
+        .from("wallets")
+        .update({ escrow_balance_ugx: nextMerchEscrow, updated_at: now })
+        .eq("id", merchantWallet.id);
+
+      const customerWallet = await ensureCustomerWallet(op.customer_id);
+      const nextCustBalance =
+        Number(customerWallet.available_balance_ugx) + Number(op.gross_amount_ugx);
+      await admin
+        .from("wallets")
+        .update({ available_balance_ugx: nextCustBalance, updated_at: now })
+        .eq("id", customerWallet.id);
+
+      await admin.from("wallet_transactions").insert({
+        wallet_id: customerWallet.id,
+        tx_type: "refund_credit",
+        amount_ugx: op.gross_amount_ugx,
+        balance_after_ugx: nextCustBalance,
+        reference_type: "order_payment",
+        reference_id: op.id,
+        description: `Escrow refund for "${reqTitle}"`,
+        status: "completed",
+        created_by: auth.userId,
+      });
+
+      await admin
+        .from("order_payments")
+        .update({ status: "refunded", updated_at: now })
+        .eq("id", op.id);
+
+      await admin
+        .from("purchase_requests")
+        .update({ status: "cancelled" })
+        .eq("id", op.request_id);
+
+      await admin
+        .from("complaints")
+        .update({
+          status: "resolved",
+          resolution_notes: params.notes?.trim() || "Full refund issued to customer wallet.",
+          resolved_by: auth.userId,
+          resolved_at: now,
+        })
+        .eq("request_id", op.request_id)
+        .eq("status", "open");
+
+      await notify({
+        userId: op.customer_id,
+        eventType: "ORDER_REFUNDED",
+        title: "Refund credited to your wallet",
+        body: `${formatUGX(op.gross_amount_ugx)} for "${reqTitle}" has been refunded to your DemandBridge Wallet.`,
+        actionUrl: "/app/customer/wallet",
+      });
+
+      const { data: biz } = await admin
+        .from("businesses")
+        .select("owner_profile_id")
+        .eq("id", op.business_id)
+        .single();
+      if (biz?.owner_profile_id) {
+        await notify({
+          userId: biz.owner_profile_id,
+          eventType: "ORDER_REFUNDED",
+          title: "Escrow order refunded to customer",
+          body: `Admin refunded ${formatUGX(op.gross_amount_ugx)} for "${reqTitle}" back to the customer.`,
+          actionUrl: "/app/business/wallet",
+        });
+      }
+    }
+
+    await writeAuditLog({
+      actorId: auth.userId,
+      actorRole: auth.profile.role,
+      action: `ESCROW_DISPUTE_${params.decision.toUpperCase()}`,
+      entityType: "order_payments",
+      entityId: op.id,
+      details: { notes: params.notes },
+      isSensitive: true,
+    });
+
+    revalidatePath("/admin/wallet");
+    revalidatePath("/admin/complaints");
+    revalidatePath("/app/customer/wallet");
+    revalidatePath(`/app/customer/offers/${op.quotation_id}`);
+    revalidatePath("/app/business/wallet");
+    revalidatePath("/app/business");
     return { ok: true, data: undefined };
   } catch (err) {
     return toActionError(err);

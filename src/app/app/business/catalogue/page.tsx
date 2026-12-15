@@ -1,9 +1,10 @@
-﻿import { requireRole } from "@/modules/auth/session";
+import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getPublicCategories } from "@/modules/categories/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ActionForm, ActionSubmitButton } from "@/components/ui/ActionForm";
 import {
   addBusinessCapabilityAction,
   deleteBusinessCapabilityAction,
@@ -55,16 +56,18 @@ export default async function MerchantCataloguePage() {
           <CardTitle>Supported Categories</CardTitle>
         </CardHeader>
         <CardContent>
-          <form
+          <ActionForm
             action={async (formData: FormData) => {
               "use server";
               const categoryIds = formData.getAll("category_ids").map(String);
-              await updateBusinessCategoriesAndAreasAction({
+              return updateBusinessCategoriesAndAreasAction({
                 businessId: biz.id,
                 categoryIds,
                 locationIds: currentLocIds,
               });
             }}
+            successTitle="Categories saved"
+            successDescription="Your supported categories have been updated for order matching."
             className="space-y-4"
           >
             <div className="grid gap-2 sm:grid-cols-2">
@@ -84,13 +87,8 @@ export default async function MerchantCataloguePage() {
                 </label>
               ))}
             </div>
-            <button
-              type="submit"
-              className="rounded-md bg-[#356AE6] px-4 py-2 text-sm font-medium text-white dark:bg-[#4B7FF0]"
-            >
-              Save Categories
-            </button>
-          </form>
+            <ActionSubmitButton>Save Categories</ActionSubmitButton>
+          </ActionForm>
         </CardContent>
       </Card>
 
@@ -100,10 +98,10 @@ export default async function MerchantCataloguePage() {
           <CardTitle>Products, Services &amp; Keywords (Used by Matching Engine)</CardTitle>
         </CardHeader>
         <CardContent className="space-y-5">
-          <form
+          <ActionForm
             action={async (formData: FormData) => {
               "use server";
-              await addBusinessCapabilityAction({
+              return addBusinessCapabilityAction({
                 businessId: biz.id,
                 capabilityType: String(formData.get("capability_type")) as "product" | "service" | "procurement",
                 title: String(formData.get("title") || ""),
@@ -111,6 +109,9 @@ export default async function MerchantCataloguePage() {
                 keywordsCsv: String(formData.get("keywords") || ""),
               });
             }}
+            successTitle="Product or service added"
+            successDescription="Matching customers can now find this capability."
+            resetOnSuccess
             className="grid gap-3 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-4 sm:grid-cols-2"
           >
             <select
@@ -140,14 +141,9 @@ export default async function MerchantCataloguePage() {
               className="h-9 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs sm:col-span-2"
             />
             <div>
-              <button
-                type="submit"
-                className="h-9 rounded bg-[#356AE6] px-4 text-xs font-medium text-white dark:bg-[#4B7FF0]"
-              >
-                Add Capability
-              </button>
+              <ActionSubmitButton size="sm">Add Capability</ActionSubmitButton>
             </div>
-          </form>
+          </ActionForm>
 
           {(capabilities ?? []).length === 0 ? (
             <p className="text-xs text-[var(--text-muted)]">
@@ -171,19 +167,17 @@ export default async function MerchantCataloguePage() {
                       </p>
                     ) : null}
                   </div>
-                  <form
+                  <ActionForm
                     action={async () => {
                       "use server";
-                      await deleteBusinessCapabilityAction(cap.id);
+                      return deleteBusinessCapabilityAction(cap.id);
                     }}
+                    successTitle="Capability removed"
                   >
-                    <button
-                      type="submit"
-                      className="text-xs font-medium text-red-600 hover:underline dark:text-red-400"
-                    >
+                    <ActionSubmitButton variant="ghost" size="sm" className="text-xs text-red-600 hover:underline dark:text-red-400">
                       Remove
-                    </button>
-                  </form>
+                    </ActionSubmitButton>
+                  </ActionForm>
                 </div>
               ))}
             </div>

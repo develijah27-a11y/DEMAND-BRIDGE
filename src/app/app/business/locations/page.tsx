@@ -1,8 +1,9 @@
-﻿import { requireRole } from "@/modules/auth/session";
+import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveLocations } from "@/modules/locations/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ActionForm, ActionSubmitButton } from "@/components/ui/ActionForm";
 import { updateBusinessCategoriesAndAreasAction } from "@/modules/merchants/actions";
 
 export default async function MerchantLocationsPage() {
@@ -41,16 +42,18 @@ export default async function MerchantLocationsPage() {
           <CardTitle>Districts Served in Uganda</CardTitle>
         </CardHeader>
         <CardContent>
-          <form
+          <ActionForm
             action={async (formData: FormData) => {
               "use server";
               const locationIds = formData.getAll("location_ids").map(String);
-              await updateBusinessCategoriesAndAreasAction({
+              return updateBusinessCategoriesAndAreasAction({
                 businessId: biz.id,
                 categoryIds: currentCatIds,
                 locationIds,
               });
             }}
+            successTitle="Delivery districts saved"
+            successDescription="Your service coverage has been updated across Uganda."
             className="space-y-4"
           >
             <div className="grid gap-2 sm:grid-cols-3">
@@ -70,13 +73,8 @@ export default async function MerchantLocationsPage() {
                 </label>
               ))}
             </div>
-            <button
-              type="submit"
-              className="rounded-md bg-[#356AE6] px-4 py-2 text-sm font-medium text-white dark:bg-[#4B7FF0]"
-            >
-              Save Service Areas
-            </button>
-          </form>
+            <ActionSubmitButton>Save Delivery Districts</ActionSubmitButton>
+          </ActionForm>
         </CardContent>
       </Card>
     </div>

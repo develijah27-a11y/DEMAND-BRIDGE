@@ -3,16 +3,17 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { CheckCircle2, Lock, Wallet } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Lock, Wallet } from "lucide-react";
 import { confirmOfferPurchaseAction } from "@/modules/requests/actions";
 import {
   confirmDeliveryAndReleaseFundsAction,
+  disputeOrderPaymentAction,
   payForOfferAction,
 } from "@/modules/wallets/actions";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { FieldLabel, Input, Select } from "@/components/ui/Input";
+import { FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
 import { formatUGX } from "@/lib/utils";
 
@@ -34,6 +35,9 @@ export function ConfirmPurchaseButton({
   );
   const [reference, setReference] = useState("");
   const [loading, setLoading] = useState(false);
+  const [disputeOpen, setDisputeOpen] = useState(false);
+  const [disputeReason, setDisputeReason] = useState("");
+  const [disputing, setDisputing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleConfirm() {
@@ -91,6 +95,53 @@ export function ConfirmPurchaseButton({
     }
   }
 
+  async function handleDisputeSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setDisputing(true);
+    setError(null);
+    try {
+      const res = await disputeOrderPaymentAction({
+        quotationId,
+        reason: disputeReason,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        toast.error("Could not report issue", res.error);
+        return;
+      }
+      toast.info("Escrow dispute opened", "Your funds remain frozen while an admin reviews your issue.");
+      setDisputeOpen(false);
+      setDisputeReason("");
+      router.refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not submit dispute.";
+      setError(msg);
+      toast.error("Action failed", msg);
+    } finally {
+      setDisputing(false);
+    }
+  }
+
+  if (orderPaymentStatus === "disputed") {
+    return (
+      <Alert variant="info" title="Order Under Escrow Dispute Review">
+        Your payment ({formatUGX(totalUgx)}) is safely frozen in Escrow while an administrator investigates your delivery report. You will be notified as soon as it is resolved.
+      </Alert>
+    );
+  }
+
+  if (orderPaymentStatus === "refunded") {
+    return (
+      <Alert variant="success" title="Order Refunded to Wallet">
+        {formatUGX(totalUgx)} has been refunded to your DemandBridge Wallet. You can view your balance in{" "}
+        <Link href="/app/customer/wallet" className="font-semibold underline">
+          My Wallet
+        </Link>
+        .
+      </Alert>
+    );
+  }
+
   if (orderPaymentStatus === "held_in_escrow") {
     return (
       <Card className="border-[#356AE6]/30 bg-[#356AE6]/5 dark:bg-[#4B7FF0]/10">
@@ -116,6 +167,36 @@ export function ConfirmPurchaseButton({
             <CheckCircle2 className="h-5 w-5" />
             Confirm Delivery &amp; Release Payment to Seller
           </Button>
+
+          <div className="border-t border-[var(--border-subtle)] pt-3">
+            <button
+              type="button"
+              onClick={() => setDisputeOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-amber-700 hover:underline dark:text-amber-400"
+            >
+              <AlertTriangle className="h-3.5 w-3.5" />
+              {disputeOpen ? "Cancel delivery issue report" : "Report Delivery Issue / Request Refund"}
+            </button>
+
+            {disputeOpen ? (
+              <form onSubmit={handleDisputeSubmit} className="mt-3 space-y-3">
+                <div>
+                  <FieldLabel htmlFor="dispute-reason">What went wrong with delivery?</FieldLabel>
+                  <Textarea
+                    id="dispute-reason"
+                    required
+                    minLength={5}
+                    placeholder="Explain what happened (e.g., item was not delivered by deadline, wrong product delivered)."
+                    value={disputeReason}
+                    onChange={(e) => setDisputeReason(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" variant="danger" size="sm" loading={disputing}>
+                  Freeze Escrow &amp; Request Admin Review
+                </Button>
+              </form>
+            ) : null}
+          </div>
         </CardContent>
       </Card>
     );
