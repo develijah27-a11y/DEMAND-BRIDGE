@@ -1,7 +1,8 @@
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Card, CardContent } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { Badge } from "@/components/ui/Badge";
+import { DataTable } from "@/components/ui/DataTable";
+import { toggleUserActiveAction } from "@/modules/admin/actions";
 import { formatDate } from "@/lib/utils";
 
 export default async function AdminCustomersPage() {
@@ -12,30 +13,79 @@ export default async function AdminCustomersPage() {
     .select("*")
     .eq("role", "customer")
     .order("created_at", { ascending: false })
-    .limit(50);
+    .limit(100);
 
   const list = data ?? [];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Customers</h1>
-      {list.length === 0 ? (
-        <EmptyState title="No customers registered" description="Customer accounts appear here." />
-      ) : (
-        <div className="space-y-2">
-          {list.map((c) => (
-            <Card key={c.id}>
-              <CardContent className="flex items-center justify-between p-4">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">{c.full_name || c.email}</p>
-                  <p className="text-xs text-[var(--text-muted)]">{c.email} · {c.phone || "No phone"}</p>
-                </div>
-                <span className="text-xs text-[var(--text-muted)]">{formatDate(c.created_at)}</span>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+          Customers
+        </h1>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Manage registered customer accounts and account status.
+        </p>
+      </div>
+
+      <DataTable
+        caption="Registered customers"
+        rows={list}
+        rowKey={(c) => c.id}
+        emptyTitle="No customers registered"
+        emptyDescription="Customer accounts appear here."
+        columns={[
+          {
+            key: "name",
+            header: "Customer",
+            render: (c) => (
+              <div>
+                <p className="font-medium text-[var(--text-primary)]">{c.full_name || "—"}</p>
+                <p className="text-xs text-[var(--text-muted)]">{c.email}</p>
+              </div>
+            ),
+          },
+          {
+            key: "phone",
+            header: "Phone",
+            render: (c) => <span className="text-xs text-[var(--text-secondary)]">{c.phone || "—"}</span>,
+          },
+          {
+            key: "joined",
+            header: "Joined",
+            render: (c) => <span className="text-xs text-[var(--text-muted)]">{formatDate(c.created_at)}</span>,
+          },
+          {
+            key: "status",
+            header: "Status",
+            render: (c) => (
+              <Badge tone={c.is_active ? "success" : "danger"}>
+                {c.is_active ? "Active" : "Deactivated"}
+              </Badge>
+            ),
+          },
+          {
+            key: "action",
+            header: "Action",
+            align: "right",
+            render: (c) => (
+              <form
+                action={async () => {
+                  "use server";
+                  await toggleUserActiveAction({ profileId: c.id, isActive: !c.is_active });
+                }}
+              >
+                <button
+                  type="submit"
+                  className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                >
+                  {c.is_active ? "Deactivate" : "Activate"}
+                </button>
+              </form>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

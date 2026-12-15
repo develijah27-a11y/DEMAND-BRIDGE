@@ -1,9 +1,9 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { DataTable } from "@/components/ui/DataTable";
+import { formatDate } from "@/lib/utils";
 
 export default async function AdminBusinessesPage() {
   await requireRole(["admin", "owner"]);
@@ -12,37 +12,75 @@ export default async function AdminBusinessesPage() {
     .from("businesses")
     .select("*")
     .order("created_at", { ascending: false })
-    .limit(50);
+    .limit(100);
 
   const list = data ?? [];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Businesses</h1>
-      {list.length === 0 ? (
-        <EmptyState title="No businesses registered" description="Registered merchants appear here." />
-      ) : (
-        <div className="space-y-2">
-          {list.map((b) => (
-            <Link key={b.id} href={`/admin/businesses/${b.id}`} className="block">
-              <Card className="hover:border-[#356AE6]/40">
-                <CardContent className="flex items-center justify-between p-4">
-                  <div>
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">{b.name}</p>
-                    <p className="text-xs text-[var(--text-muted)]">{b.business_email} Â· {b.primary_phone}</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Badge tone={b.verification_status === "verified" ? "success" : "warning"}>
-                      {b.verification_status}
-                    </Badge>
-                    <Badge>{b.status}</Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      )}
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+          Businesses
+        </h1>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Inspect merchant profiles, verification status, and account health.
+        </p>
+      </div>
+
+      <DataTable
+        caption="Registered businesses"
+        rows={list}
+        rowKey={(b) => b.id}
+        emptyTitle="No businesses registered"
+        emptyDescription="Registered merchants appear here."
+        columns={[
+          {
+            key: "name",
+            header: "Business",
+            render: (b) => (
+              <Link
+                href={`/admin/businesses/${b.id}`}
+                className="font-medium text-[var(--text-primary)] hover:text-[#356AE6] dark:hover:text-[#8FB0FF]"
+              >
+                {b.name}
+              </Link>
+            ),
+          },
+          {
+            key: "contact",
+            header: "Contact",
+            render: (b) => (
+              <span className="text-xs text-[var(--text-muted)]">
+                {b.business_email || "—"} · {b.primary_phone || "—"}
+              </span>
+            ),
+          },
+          {
+            key: "created",
+            header: "Registered",
+            render: (b) => <span className="text-xs text-[var(--text-muted)]">{formatDate(b.created_at)}</span>,
+          },
+          {
+            key: "verification",
+            header: "Verification",
+            render: (b) => (
+              <Badge tone={b.verification_status === "verified" ? "success" : "warning"}>
+                {b.verification_status.replace(/_/g, " ")}
+              </Badge>
+            ),
+          },
+          {
+            key: "status",
+            header: "Status",
+            align: "right",
+            render: (b) => (
+              <Badge tone={b.status === "active" ? "info" : b.status === "suspended" ? "danger" : "neutral"}>
+                {b.status}
+              </Badge>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

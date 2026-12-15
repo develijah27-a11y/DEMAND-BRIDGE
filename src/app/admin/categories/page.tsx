@@ -1,9 +1,9 @@
-﻿import { requireRole } from "@/modules/auth/session";
+import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { formatUGX } from "@/lib/utils";
-import { upsertCategoryAction } from "@/modules/admin/actions";
+import { toggleCategoryActiveAction, upsertCategoryAction } from "@/modules/admin/actions";
 
 export default async function AdminCategoriesPage() {
   await requireRole(["admin", "owner"]);
@@ -16,7 +16,14 @@ export default async function AdminCategoriesPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Category Management</h1>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+          Category Management
+        </h1>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Configure active categories, visibility, and pay-per-lead pricing in UGX.
+        </p>
+      </div>
 
       <Card>
         <CardHeader>
@@ -41,24 +48,24 @@ export default async function AdminCategoriesPage() {
               name="name"
               required
               placeholder="Category name"
-              className="h-9 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
+              className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
             />
             <input
               name="slug"
               required
               placeholder="slug-name"
-              className="h-9 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
+              className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
             />
             <input
               name="lead_price_ugx"
               type="number"
               defaultValue={3000}
               required
-              className="h-9 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
+              className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
             />
             <button
               type="submit"
-              className="h-9 rounded bg-[#356AE6] px-3 text-xs font-medium text-white dark:bg-[#4B7FF0]"
+              className="h-9 rounded-lg bg-[#356AE6] px-3 text-xs font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
             >
               Save Category
             </button>
@@ -69,16 +76,34 @@ export default async function AdminCategoriesPage() {
       <div className="space-y-2">
         {(categories ?? []).map((cat) => (
           <Card key={cat.id}>
-            <CardContent className="flex items-center justify-between p-4">
+            <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
                 <p className="text-sm font-semibold text-[var(--text-primary)]">{cat.name}</p>
                 <p className="text-xs text-[var(--text-muted)]">
-                  Slug: {cat.slug} Â· Lead Price: {formatUGX(cat.lead_price_ugx)}
+                  Slug: {cat.slug} · Lead Price: {formatUGX(cat.lead_price_ugx)}
                 </p>
               </div>
-              <Badge tone={cat.is_active ? "success" : "neutral"}>
-                {cat.is_active ? "Active" : "Inactive"}
-              </Badge>
+              <div className="flex items-center gap-2">
+                <Badge tone={cat.is_active ? "success" : "neutral"}>
+                  {cat.is_active ? "Active" : "Inactive"}
+                </Badge>
+                <form
+                  action={async () => {
+                    "use server";
+                    await toggleCategoryActiveAction({
+                      categoryId: cat.id,
+                      isActive: !cat.is_active,
+                    });
+                  }}
+                >
+                  <button
+                    type="submit"
+                    className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+                  >
+                    {cat.is_active ? "Deactivate" : "Activate"}
+                  </button>
+                </form>
+              </div>
             </CardContent>
           </Card>
         ))}

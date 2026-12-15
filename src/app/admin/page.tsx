@@ -1,7 +1,9 @@
+import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Card, CardContent } from "@/components/ui/Card";
-import { formatUGX } from "@/lib/utils";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { Badge } from "@/components/ui/Badge";
+import { formatDate, formatUGX } from "@/lib/utils";
 
 export default async function AdminDashboardPage() {
   await requireRole(["admin", "owner"]);
@@ -14,46 +16,81 @@ export default async function AdminDashboardPage() {
     { count: pendingVerifCount },
     { count: totalRequests },
     { count: matchedRequests },
+    { count: unfulfilledCount },
     { count: totalLeads },
+    { count: respondedLeads },
     { count: confirmedSales },
     { count: openComplaints },
+    { count: openDisputes },
     { data: paidRecords },
+    { data: pendingBusinesses },
+    { data: recentUnfulfilled },
   ] = await Promise.all([
     admin.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer"),
     admin.from("businesses").select("id", { count: "exact", head: true }).eq("verification_status", "verified"),
     admin.from("businesses").select("id", { count: "exact", head: true }).eq("status", "active"),
-    admin.from("businesses").select("id", { count: "exact", head: true }).eq("verification_status", "pending_review"),
+    admin.from("businesses").select("id", { count: "exact", head: true }).in("verification_status", ["pending_review", "unverified"]),
     admin.from("purchase_requests").select("id", { count: "exact", head: true }),
-    admin.from("purchase_requests").select("id", { count: "exact", head: true }).in("status", ["matched", "offers_received", "selected", "fulfilled"]),
+    admin.from("purchase_requests").select("id", { count: "exact", head: true }).in("status", ["matched", "partially_fulfilled", "offers_received", "selected", "fulfilled"]),
+    admin.from("purchase_requests").select("id", { count: "exact", head: true }).eq("status", "no_available_suppliers"),
     admin.from("leads").select("id", { count: "exact", head: true }),
+    admin.from("leads").select("id", { count: "exact", head: true }).neq("status", "new"),
     admin.from("transaction_outcomes").select("id", { count: "exact", head: true }).eq("status", "confirmed_sale"),
     admin.from("complaints").select("id", { count: "exact", head: true }).eq("status", "open"),
+    admin.from("billing_records").select("id", { count: "exact", head: true }).eq("dispute_status", "open"),
     admin.from("billing_records").select("amount_ugx").eq("status", "paid"),
+    admin.from("businesses").select("id, name, business_email, created_at").in("verification_status", ["pending_review", "unverified"]).order("created_at", { ascending: true }).limit(5),
+    admin.from("purchase_requests").select("id, title, created_at").eq("status", "no_available_suppliers").order("created_at", { ascending: false }).limit(5),
   ]);
 
   const collectedRevenue = (paidRecords ?? []).reduce((s, r) => s + r.amount_ugx, 0);
+  const responseRate =
+    totalLeads && totalLeads > 0 ? `${Math.round(((respondedLeads ?? 0) / totalLeads) * 100)}%` : "0%";
 
   const metrics = [
     { label: "Total Customers", value: customerCount ?? 0 },
     { label: "Verified Businesses", value: verifiedBizCount ?? 0 },
     { label: "Active Businesses", value: activeBizCount ?? 0 },
-    { label: "Pending Verification", value: pendingVerifCount ?? 0 },
+    { label: "Pending Verification", value: pendingVerifCount ?? 0, warn: (pendingVerifCount ?? 0) > 0 },
     { label: "Requests Submitted", value: totalRequests ?? 0 },
     { label: "Requests Matched", value: matchedRequests ?? 0 },
-    { label: "Leads Delivered", value: totalLeads ?? 0 },
+    { label: "Unfulfilled Demand", value: unfulfilledCount ?? 0, warn: (unfulfilledCount ?? 0) > 0 },
+    { label: "Merchant Response", value: responseRate },
     { label: "Confirmed Sales", value: confirmedSales ?? 0 },
-    { label: "Open Complaints", value: openComplaints ?? 0 },
     { label: "Collected Revenue", value: formatUGX(collectedRevenue) },
   ];
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
-        Administrator Operations Dashboard
-      </h1>
+    <div className="mx-auto max-w-6xl space-y-8">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+            Administrator Operations Dashboard
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)]">
+            Manage verification, matching gaps, disputes, categories, and Uganda district coverage.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/admin/verification"
+            className="rounded-lg bg-[#356AE6] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#2656C9] dark:bg-[#4B7FF0]"
+          >
+            Verify Merchants ({pendingVerifCount ?? 0})
+          </Link>
+          <Link
+            href="/admin/revenue"
+            className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
+          >
+            Disputes ({openDisputes ?? 0}) &amp; Payments
+          </Link>
+        </div>
+      </div>
+
+      {/* KPI Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         {metrics.map((m) => (
-          <Card key={m.label}>
+          <Card key={m.label} className={m.warn ? "border-[#D99A45]/50" : ""}>
             <CardContent className="p-4">
               <p className="text-xs font-medium text-[var(--text-muted)]">{m.label}</p>
               <p className="mt-1 text-xl font-semibold tabular-nums text-[var(--text-primary)]">
@@ -63,6 +100,87 @@ export default async function AdminDashboardPage() {
           </Card>
         ))}
       </div>
+
+      {/* Operational Action Queues */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Pending Verification Queue</CardTitle>
+            <Link href="/admin/verification" className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]">
+              Open queue →
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {(pendingBusinesses ?? []).length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">All businesses have been reviewed.</p>
+            ) : (
+              <div className="divide-y divide-[var(--border-subtle)]">
+                {(pendingBusinesses ?? []).map((b) => (
+                  <Link
+                    key={b.id}
+                    href={`/admin/businesses/${b.id}`}
+                    className="flex items-center justify-between py-3 hover:bg-[var(--bg-subtle)]/40"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-[var(--text-primary)]">{b.name}</p>
+                      <p className="text-xs text-[var(--text-muted)]">{b.business_email}</p>
+                    </div>
+                    <Badge tone="warning">Review</Badge>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle>Unfulfilled Demand (Sourcing Gaps)</CardTitle>
+            <Link href="/admin/matching" className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]">
+              View all →
+            </Link>
+          </CardHeader>
+          <CardContent>
+            {(recentUnfulfilled ?? []).length === 0 ? (
+              <p className="text-sm text-[var(--text-muted)]">
+                No unfulfilled requests awaiting supplier sourcing.
+              </p>
+            ) : (
+              <div className="divide-y divide-[var(--border-subtle)]">
+                {(recentUnfulfilled ?? []).map((r) => (
+                  <Link
+                    key={r.id}
+                    href={`/admin/requests/${r.id}`}
+                    className="flex items-center justify-between py-3 hover:bg-[var(--bg-subtle)]/40"
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-[var(--text-primary)]">{r.title}</p>
+                      <p className="text-xs text-[var(--text-muted)]">{formatDate(r.created_at)}</p>
+                    </div>
+                    <Badge tone="warning">Source</Badge>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Complaints & Quick Links */}
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-4 p-5 text-sm">
+          <span className="text-[var(--text-secondary)]">
+            Open Complaints: <strong className="text-[var(--text-primary)]">{openComplaints ?? 0}</strong> · Open Lead Disputes:{" "}
+            <strong className="text-[var(--text-primary)]">{openDisputes ?? 0}</strong>
+          </span>
+          <div className="flex flex-wrap gap-3 text-xs font-medium text-[#356AE6] dark:text-[#8FB0FF]">
+            <Link href="/admin/categories" className="hover:underline">Manage Categories</Link>
+            <Link href="/admin/locations" className="hover:underline">Manage Districts</Link>
+            <Link href="/admin/complaints" className="hover:underline">Review Complaints</Link>
+            <Link href="/admin/audit" className="hover:underline">Audit Logs</Link>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

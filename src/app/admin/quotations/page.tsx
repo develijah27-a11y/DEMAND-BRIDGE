@@ -1,47 +1,82 @@
+import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { formatUGX } from "@/lib/utils";
+import { DataTable } from "@/components/ui/DataTable";
+import { formatDate, formatUGX } from "@/lib/utils";
 
 export default async function AdminQuotationsPage() {
   await requireRole(["admin", "owner"]);
   const admin = createAdminClient();
   const { data } = await admin
     .from("quotations")
-    .select("id, title, total_ugx, status, businesses(name)")
+    .select("id, request_id, title, total_ugx, status, valid_until, businesses(name)")
     .order("created_at", { ascending: false })
-    .limit(50);
+    .limit(100);
 
   const list = data ?? [];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Quotations</h1>
-      {list.length === 0 ? (
-        <EmptyState title="No quotations yet" description="Merchant quotations appear here." />
-      ) : (
-        <div className="space-y-2">
-          {list.map((q) => {
-            const biz = q.businesses as { name?: string } | null;
-            return (
-              <Card key={q.id}>
-                <CardContent className="flex items-center justify-between p-4">
-                  <div>
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">{q.title}</p>
-                    <p className="text-xs text-[var(--text-muted)]">{biz?.name}</p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-sm font-semibold tabular-nums">{formatUGX(q.total_ugx)}</span>
-                    <Badge>{q.status}</Badge>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+          Quotations
+        </h1>
+        <p className="text-sm text-[var(--text-secondary)]">
+          Review merchant quotations submitted across customer requests.
+        </p>
+      </div>
+
+      <DataTable
+        caption="Submitted quotations"
+        rows={list}
+        rowKey={(q) => q.id}
+        emptyTitle="No quotations yet"
+        emptyDescription="Merchant quotations appear here."
+        columns={[
+          {
+            key: "title",
+            header: "Quotation",
+            render: (q) => (
+              <Link
+                href={`/admin/requests/${q.request_id}`}
+                className="font-medium text-[var(--text-primary)] hover:text-[#356AE6]"
+              >
+                {q.title}
+              </Link>
+            ),
+          },
+          {
+            key: "business",
+            header: "Merchant",
+            render: (q) => {
+              const biz = Array.isArray(q.businesses) ? q.businesses[0] : q.businesses;
+              return <span className="text-xs text-[var(--text-secondary)]">{(biz as { name?: string } | null)?.name ?? "—"}</span>;
+            },
+          },
+          {
+            key: "total",
+            header: "Total",
+            align: "right",
+            render: (q) => <span className="font-semibold tabular-nums">{formatUGX(q.total_ugx)}</span>,
+          },
+          {
+            key: "valid",
+            header: "Valid Until",
+            render: (q) => <span className="text-xs text-[var(--text-muted)]">{formatDate(q.valid_until)}</span>,
+          },
+          {
+            key: "status",
+            header: "Status",
+            align: "right",
+            render: (q) => (
+              <Badge tone={q.status === "selected" ? "success" : q.status === "rejected" ? "danger" : "info"}>
+                {q.status}
+              </Badge>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }
