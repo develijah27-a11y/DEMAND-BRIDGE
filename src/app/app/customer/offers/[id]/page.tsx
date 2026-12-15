@@ -75,12 +75,27 @@ export default async function CustomerOfferDetailPage({
       .filter((x): x is { name: string; url: string } => Boolean(x));
   }
 
-  const { data: conv } = await admin
-    .from("conversations")
-    .select("id")
-    .eq("lead_id", quote.lead_id)
-    .maybeSingle();
+  const [{ data: conv }, { data: orderPay }, { data: custWallet }] = await Promise.all([
+    admin
+      .from("conversations")
+      .select("id")
+      .eq("lead_id", quote.lead_id)
+      .maybeSingle(),
+    admin
+      .from("order_payments")
+      .select("status")
+      .eq("quotation_id", quote.id)
+      .maybeSingle<{ status: string }>(),
+    admin
+      .from("wallets")
+      .select("available_balance_ugx")
+      .eq("owner_type", "customer")
+      .eq("profile_id", auth.userId)
+      .maybeSingle<{ available_balance_ugx: number }>(),
+  ]);
 
+  const orderPaymentStatus = orderPay?.status ?? null;
+  const walletBalanceUgx = Number(custWallet?.available_balance_ugx ?? 0);
   const isConfirmed = quote.status === "selected";
   const isRejected = quote.status === "rejected";
 
@@ -215,33 +230,49 @@ export default async function CustomerOfferDetailPage({
         </Card>
       ) : null}
 
-      {/* Confirm Purchase Action */}
+      {/* Confirm Purchase / Escrow Release Action */}
       {isConfirmed ? (
-        <Card className="border-emerald-300 bg-emerald-50/70 dark:border-emerald-800/60 dark:bg-emerald-950/30">
-          <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-            <div className="flex items-start gap-3">
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <div>
-                <p className="font-semibold text-emerald-950 dark:text-emerald-100">
-                  Purchase Confirmed with {biz?.name}
-                </p>
-                <p className="text-xs text-emerald-800 dark:text-emerald-300">
-                  {biz?.primary_phone ? `Seller phone: ${biz.primary_phone}` : "You can message the seller directly below."}
-                </p>
+        <div className="space-y-4">
+          <Card className="border-emerald-300 bg-emerald-50/70 dark:border-emerald-800/60 dark:bg-emerald-950/30">
+            <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <div>
+                  <p className="font-semibold text-emerald-950 dark:text-emerald-100">
+                    Purchase Confirmed with {biz?.name}
+                  </p>
+                  <p className="text-xs text-emerald-800 dark:text-emerald-300">
+                    {biz?.primary_phone ? `Seller phone: ${biz.primary_phone}` : "You can message the seller directly below."}
+                  </p>
+                </div>
               </div>
-            </div>
-            {conv ? (
-              <Link
-                href={`/app/customer/messages/${conv.id}`}
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#356AE6] px-4 text-sm font-medium text-white hover:bg-[#2656C9]"
-              >
-                <MessageSquare className="h-4 w-4" /> Chat with Seller
-              </Link>
-            ) : null}
-          </CardContent>
-        </Card>
+              {conv ? (
+                <Link
+                  href={`/app/customer/messages/${conv.id}`}
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#356AE6] px-4 text-sm font-medium text-white hover:bg-[#2656C9]"
+                >
+                  <MessageSquare className="h-4 w-4" /> Chat with Seller
+                </Link>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          {orderPaymentStatus === "held_in_escrow" ? (
+            <ConfirmPurchaseButton
+              quotationId={quote.id}
+              totalUgx={quote.total_ugx}
+              walletBalanceUgx={walletBalanceUgx}
+              orderPaymentStatus={orderPaymentStatus}
+            />
+          ) : null}
+        </div>
       ) : !isRejected ? (
-        <ConfirmPurchaseButton quotationId={quote.id} />
+        <ConfirmPurchaseButton
+          quotationId={quote.id}
+          totalUgx={quote.total_ugx}
+          walletBalanceUgx={walletBalanceUgx}
+          orderPaymentStatus={orderPaymentStatus}
+        />
       ) : null}
     </div>
   );

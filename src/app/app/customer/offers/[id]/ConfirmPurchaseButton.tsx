@@ -2,15 +2,37 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CheckCircle2 } from "lucide-react";
+import Link from "next/link";
+import { CheckCircle2, Lock, Wallet } from "lucide-react";
 import { confirmOfferPurchaseAction } from "@/modules/requests/actions";
+import {
+  confirmDeliveryAndReleaseFundsAction,
+  payForOfferAction,
+} from "@/modules/wallets/actions";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { FieldLabel, Input, Select } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
+import { formatUGX } from "@/lib/utils";
 
-export function ConfirmPurchaseButton({ quotationId }: { quotationId: string }) {
+export function ConfirmPurchaseButton({
+  quotationId,
+  totalUgx,
+  walletBalanceUgx,
+  orderPaymentStatus,
+}: {
+  quotationId: string;
+  totalUgx: number;
+  walletBalanceUgx: number;
+  orderPaymentStatus?: string | null;
+}) {
   const router = useRouter();
   const toast = useToast();
+  const [method, setMethod] = useState<"wallet" | "mtn_momo" | "airtel_money" | "bank_transfer" | "cod">(
+    walletBalanceUgx >= totalUgx ? "wallet" : "mtn_momo"
+  );
+  const [reference, setReference] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -18,35 +40,164 @@ export function ConfirmPurchaseButton({ quotationId }: { quotationId: string }) 
     setLoading(true);
     setError(null);
     try {
-      const res = await confirmOfferPurchaseAction(quotationId);
-      if (!res.ok) {
-        setError(res.error);
-        toast.error("Could not confirm purchase", res.error);
+      if (orderPaymentStatus === "held_in_escrow") {
+        const res = await confirmDeliveryAndReleaseFundsAction(quotationId);
+        if (!res.ok) {
+          setError(res.error);
+          toast.error("Could not release funds", res.error);
+          return;
+        }
+        toast.success("Delivery confirmed!", "Funds have been released to the seller's wallet.");
+        router.refresh();
         return;
       }
-      toast.success("Purchase confirmed!", "The seller has been notified and your order is confirmed.");
+
+      if (method === "cod") {
+        const res = await confirmOfferPurchaseAction(quotationId);
+        if (!res.ok) {
+          setError(res.error);
+          toast.error("Could not confirm purchase", res.error);
+          return;
+        }
+        toast.success("Purchase confirmed!", "The seller has been notified.");
+        router.refresh();
+        return;
+      }
+
+      const res = await payForOfferAction({
+        quotationId,
+        paymentMethod: method,
+        providerReference: reference,
+      });
+      if (!res.ok) {
+        setError(res.error);
+        toast.error("Payment failed", res.error);
+        return;
+      }
+
+      toast.success(
+        res.data.status === "held_in_escrow" ? "Paid into Escrow!" : "Payment submitted!",
+        res.data.status === "held_in_escrow"
+          ? "Your money is safely held in Escrow until you confirm delivery."
+          : "An admin will verify your reference and notify the seller."
+      );
       router.refresh();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to confirm purchase.";
+      const msg = err instanceof Error ? err.message : "Failed to process payment.";
       setError(msg);
-      toast.error("Confirmation failed", msg);
+      toast.error("Action failed", msg);
     } finally {
       setLoading(false);
     }
   }
 
+  if (orderPaymentStatus === "held_in_escrow") {
+    return (
+      <Card className="border-[#356AE6]/30 bg-[#356AE6]/5 dark:bg-[#4B7FF0]/10">
+        <CardContent className="space-y-4 p-5">
+          <div className="flex items-start gap-3">
+            <Lock className="mt-0.5 h-5 w-5 shrink-0 text-[#356AE6] dark:text-[#8FB0FF]" />
+            <div>
+              <p className="font-semibold text-[var(--text-primary)]">
+                Payment Protected in Escrow ({formatUGX(totalUgx)})
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                Your money is safely held by DemandBridge. Once you receive the item or service, tap below to release payment to the seller.
+              </p>
+            </div>
+          </div>
+          {error ? <Alert variant="error">{error}</Alert> : null}
+          <Button
+            type="button"
+            loading={loading}
+            onClick={handleConfirm}
+            className="h-12 w-full bg-emerald-600 text-base font-semibold text-white hover:bg-emerald-700"
+          >
+            <CheckCircle2 className="h-5 w-5" />
+            Confirm Delivery &amp; Release Payment to Seller
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (orderPaymentStatus === "pending_verification") {
+    return (
+      <Alert variant="info" title="Payment Pending Verification">
+        We received your payment reference and are verifying it. Once confirmed, your money enters Escrow and the seller will deliver.
+      </Alert>
+    );
+  }
+
+  if (orderPaymentStatus === "released_to_merchant") {
+    return null;
+  }
+
   return (
-    <div className="space-y-3">
-      {error ? <Alert variant="error">{error}</Alert> : null}
-      <Button
-        type="button"
-        loading={loading}
-        onClick={handleConfirm}
-        className="h-12 w-full bg-emerald-600 text-base font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-      >
-        <CheckCircle2 className="h-5 w-5" />
-        Confirm Purchase &amp; Choose This Seller
-      </Button>
-    </div>
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center justify-between text-base">
+          <span className="flex items-center gap-2">
+            <Wallet className="h-4 w-4 text-[#356AE6] dark:text-[#8FB0FF]" />
+            Pay &amp; Confirm Purchase
+          </span>
+          <Link
+            href="/app/customer/wallet"
+            className="text-xs font-medium text-[#356AE6] hover:underline dark:text-[#8FB0FF]"
+          >
+            Wallet Balance: {formatUGX(walletBalanceUgx)}
+          </Link>
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {error ? <Alert variant="error">{error}</Alert> : null}
+
+        <div>
+          <FieldLabel htmlFor="pay-method">Choose Payment Method</FieldLabel>
+          <Select
+            id="pay-method"
+            value={method}
+            onChange={(e) =>
+              setMethod(
+                e.target.value as "wallet" | "mtn_momo" | "airtel_money" | "bank_transfer" | "cod"
+              )
+            }
+          >
+            <option value="wallet">
+              DemandBridge Wallet — Instant Escrow ({formatUGX(walletBalanceUgx)} available)
+            </option>
+            <option value="mtn_momo">MTN MoMo (Protected in Escrow)</option>
+            <option value="airtel_money">Airtel Money (Protected in Escrow)</option>
+            <option value="bank_transfer">Bank Transfer (Protected in Escrow)</option>
+            <option value="cod">Pay Seller Directly on Delivery (No Escrow)</option>
+          </Select>
+        </div>
+
+        {method !== "wallet" && method !== "cod" ? (
+          <div>
+            <FieldLabel htmlFor="pay-ref">Transaction Reference</FieldLabel>
+            <Input
+              id="pay-ref"
+              required
+              placeholder="Enter MTN/Airtel MoMo or Bank reference"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+            />
+          </div>
+        ) : null}
+
+        <Button
+          type="button"
+          loading={loading}
+          onClick={handleConfirm}
+          className="h-12 w-full bg-emerald-600 text-base font-semibold text-white hover:bg-emerald-700"
+        >
+          <CheckCircle2 className="h-5 w-5" />
+          {method === "cod"
+            ? "Confirm Purchase (Pay on Delivery)"
+            : `Pay ${formatUGX(totalUgx)} into Escrow & Confirm`}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }

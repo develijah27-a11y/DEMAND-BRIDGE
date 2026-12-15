@@ -26,6 +26,7 @@ export default async function CustomerLayout({
     { href: "/app/customer", label: "Overview", icon: "dashboard", mobilePrimary: true },
     { href: "/app/customer/requests", label: "My Requests", shortLabel: "Requests", icon: "requests", mobilePrimary: true },
     { href: "/app/customer/offers", label: "Quotations", shortLabel: "Offers", icon: "quotes", mobilePrimary: true },
+    { href: "/app/customer/wallet", label: "My Wallet", icon: "wallet" },
     { href: "/app/customer/messages", label: "Messages", icon: "messages" },
     { href: "/app/customer/favourites", label: "Saved Businesses", shortLabel: "Saved", icon: "saved" },
     { href: "/app/customer/notifications", label: "Notifications", shortLabel: "Alerts", icon: "bell", badgeCount: unreadCount, mobilePrimary: true },

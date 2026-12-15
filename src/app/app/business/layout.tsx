@@ -29,6 +29,7 @@ export default async function MerchantLayout({
     { href: "/app/business/locations", label: "Delivery Districts", icon: "locations" },
     { href: "/app/business/analytics", label: "Performance", icon: "analytics" },
     { href: "/app/business/billing", label: "Billing & Payments", icon: "billing" },
+    { href: "/app/business/wallet", label: "Business Wallet", icon: "wallet" },
     { href: "/app/business/subscription", label: "Plan & Limits", icon: "subscription" },
     { href: "/app/business/notifications", label: "Notifications", icon: "bell", badgeCount: count ?? 0 },
     { href: "/app/business/settings", label: "Settings", icon: "settings" },

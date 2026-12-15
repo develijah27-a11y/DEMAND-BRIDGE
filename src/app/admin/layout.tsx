@@ -29,6 +29,7 @@ export default async function AdminLayout({
     { href: "/admin/categories", label: "Categories", icon: "categories" },
     { href: "/admin/locations", label: "Districts & Coverage", icon: "locations" },
     { href: "/admin/revenue", label: "Transactions & Disputes", icon: "billing" },
+    { href: "/admin/wallet", label: "Platform Wallet & Payouts", icon: "wallet" },
     { href: "/admin/complaints", label: "Complaints", icon: "complaints" },
     { href: "/admin/reports", label: "Reports", icon: "analytics" },
     { href: "/admin/notifications", label: "Notifications", icon: "bell", badgeCount: count ?? 0 },
