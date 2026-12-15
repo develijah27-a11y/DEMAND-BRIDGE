@@ -7,6 +7,8 @@ import { uploadValidatedFile } from "@/lib/upload";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
+import { Alert } from "@/components/ui/Alert";
+import { useToast } from "@/components/ui/Toast";
 import type { Business, Location } from "@/types/database";
 
 export function BusinessProfileForm({
@@ -17,6 +19,7 @@ export function BusinessProfileForm({
   locations: Location[];
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [name, setName] = useState(business?.name ?? "");
   const [description, setDescription] = useState(business?.description ?? "");
   const [primaryPhone, setPrimaryPhone] = useState(business?.primary_phone ?? "");
@@ -30,33 +33,52 @@ export function BusinessProfileForm({
   const [docs, setDocs] = useState<Array<{ storage_path: string; file_name: string; mime_type: string }>>([]);
   const [uploading, setUploading] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setLoading(true);
-    setMessage(null);
-
-    const res = await upsertBusinessProfileAction({
-      name,
-      description,
-      primary_phone: primaryPhone,
-      whatsapp_phone: whatsappPhone || null,
-      business_email: businessEmail,
-      headquarters_location_id: hqLocationId,
-      physical_address: physicalAddress,
-      covers_all_uganda: coversAllUganda,
-      ...(docs.length > 0 ? { verification_documents: docs } : {}),
-    });
-
-    setLoading(false);
-    if (!res.ok) {
-      setMessage(res.error);
+    if (!hqLocationId) {
+      const msg = "Please select a headquarters district.";
+      setFeedback({ type: "error", text: msg });
+      toast.error("Validation error", msg);
       return;
     }
 
-    setMessage("Business profile saved successfully.");
-    router.refresh();
+    setLoading(true);
+    setFeedback(null);
+
+    try {
+      const res = await upsertBusinessProfileAction({
+        name,
+        description,
+        primary_phone: primaryPhone,
+        whatsapp_phone: whatsappPhone || null,
+        business_email: businessEmail,
+        headquarters_location_id: hqLocationId,
+        physical_address: physicalAddress,
+        covers_all_uganda: coversAllUganda,
+        ...(docs.length > 0 ? { verification_documents: docs } : {}),
+      });
+
+      if (!res.ok) {
+        setFeedback({ type: "error", text: res.error });
+        toast.error("Could not save business profile", res.error);
+        return;
+      }
+
+      const successMsg = business
+        ? "Business profile updated and synced."
+        : "Business profile registered and submitted for verification.";
+      setFeedback({ type: "success", text: successMsg });
+      toast.success("Business profile saved", successMsg);
+      router.refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to save business profile.";
+      setFeedback({ type: "error", text: msg });
+      toast.error("Save failed", msg);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -65,10 +87,10 @@ export function BusinessProfileForm({
         <CardTitle>{business ? "Edit Business Profile" : "Register Business Profile"}</CardTitle>
       </CardHeader>
       <CardContent>
-        {message ? (
-          <div className="mb-4 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] px-3 py-2 text-sm text-[var(--text-primary)]">
-            {message}
-          </div>
+        {feedback ? (
+          <Alert variant={feedback.type} className="mb-5">
+            {feedback.text}
+          </Alert>
         ) : null}
 
         <form onSubmit={handleSubmit} className="space-y-4">
@@ -78,7 +100,14 @@ export function BusinessProfileForm({
           </div>
           <div>
             <FieldLabel htmlFor="bdesc" required>Business Description</FieldLabel>
-            <Textarea id="bdesc" required value={description} onChange={(e) => setDescription(e.target.value)} />
+            <Textarea
+              id="bdesc"
+              required
+              minLength={10}
+              placeholder="Describe the products, services, and brands your business supplies (min. 10 characters)"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -130,7 +159,7 @@ export function BusinessProfileForm({
                 const file = e.target.files?.[0];
                 if (!file) return;
                 setUploading(true);
-                setMessage(null);
+                setFeedback(null);
                 try {
                   const uploaded = await uploadValidatedFile(file, "merchant_verification");
                   setDocs((prev) => [
@@ -141,8 +170,11 @@ export function BusinessProfileForm({
                       mime_type: uploaded.mime_type,
                     },
                   ]);
+                  toast.success("Document uploaded", `${uploaded.file_name} attached.`);
                 } catch (err) {
-                  setMessage(err instanceof Error ? err.message : "Upload failed.");
+                  const msg = err instanceof Error ? err.message : "Upload failed.";
+                  setFeedback({ type: "error", text: msg });
+                  toast.error("Upload failed", msg);
                 } finally {
                   setUploading(false);
                   e.target.value = "";

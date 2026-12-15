@@ -7,6 +7,8 @@ import { submitQuotationAction } from "@/modules/quotations/actions";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldLabel, Input, Textarea } from "@/components/ui/Input";
+import { Alert } from "@/components/ui/Alert";
+import { useToast } from "@/components/ui/Toast";
 import { formatUGX } from "@/lib/utils";
 
 interface LineItem {
@@ -19,6 +21,7 @@ interface LineItem {
 
 export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; defaultTitle?: string }) {
   const router = useRouter();
+  const toast = useToast();
   const [title, setTitle] = useState(defaultTitle ? `Quotation: ${defaultTitle}` : "");
   const [description, setDescription] = useState("");
   const [deliveryFee, setDeliveryFee] = useState("0");
@@ -44,28 +47,37 @@ export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; def
     setLoading(true);
     setError(null);
 
-    const res = await submitQuotationAction({
-      lead_id: leadId,
-      title,
-      description,
-      delivery_fee_ugx: Number(deliveryFee || 0),
-      labour_fee_ugx: Number(labourFee || 0),
-      availability_summary: availability,
-      delivery_timeline: deliveryTimeline,
-      warranty_terms: warranty || null,
-      conditions: conditions || null,
-      valid_until: validUntil,
-      items,
-    });
+    try {
+      const res = await submitQuotationAction({
+        lead_id: leadId,
+        title,
+        description,
+        delivery_fee_ugx: Number(deliveryFee || 0),
+        labour_fee_ugx: Number(labourFee || 0),
+        availability_summary: availability,
+        delivery_timeline: deliveryTimeline,
+        warranty_terms: warranty || null,
+        conditions: conditions || null,
+        valid_until: validUntil,
+        items,
+      });
 
-    setLoading(false);
-    if (!res.ok) {
-      setError(res.error);
-      return;
+      if (!res.ok) {
+        setError(res.error);
+        toast.error("Could not submit quotation", res.error);
+        return;
+      }
+
+      toast.success("Quotation submitted", "The customer can now compare your offer.");
+      router.push("/app/business/quotations");
+      router.refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to submit quotation.";
+      setError(msg);
+      toast.error("Submission failed", msg);
+    } finally {
+      setLoading(false);
     }
-
-    router.push("/app/business/quotations");
-    router.refresh();
   }
 
   return (
@@ -75,9 +87,9 @@ export function QuotationBuilder({ leadId, defaultTitle }: { leadId: string; def
       </CardHeader>
       <CardContent>
         {error ? (
-          <div role="alert" className="animate-shake mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+          <Alert variant="error" className="mb-4">
             {error}
-          </div>
+          </Alert>
         ) : null}
 
         <form onSubmit={handleSubmit} className="space-y-5">

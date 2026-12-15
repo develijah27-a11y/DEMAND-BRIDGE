@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
+import { ToastProvider } from "@/components/ui/Toast";
 import { InstallPrompt } from "@/components/pwa/InstallPrompt";
 
 const inter = Inter({
@@ -62,8 +63,10 @@ export default function RootLayout({
       </head>
       <body className="font-sans antialiased selection:bg-[#356AE6]/20">
         <ThemeProvider>
-          {children}
-          <InstallPrompt />
+          <ToastProvider>
+            {children}
+            <InstallPrompt />
+          </ToastProvider>
         </ThemeProvider>
       </body>
     </html>

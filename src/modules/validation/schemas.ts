@@ -15,7 +15,13 @@ export const createRequestSchema = z.object({
   urgency: z.enum(["low", "normal", "high", "urgent"]).default("normal"),
   contact_name: z.string().min(2, "Contact name is required").max(120),
   contact_phone: z.string().max(50, "Contact phone must be at most 50 characters").optional().nullable(),
-  contact_email: z.string().email().optional().nullable(),
+  contact_email: z
+    .string()
+    .trim()
+    .email("Enter a valid contact email")
+    .optional()
+    .nullable()
+    .or(z.literal("")),
   consent_to_share_contact: z.boolean(),
   attributes: z.record(z.unknown()).default({}),
   attachments: z
@@ -32,22 +38,28 @@ export const createRequestSchema = z.object({
 });
 
 export const businessProfileSchema = z.object({
-  name: z.string().min(2, "Business name is required").max(140),
-  description: z.string().min(15, "Describe what your business supplies").max(2500),
+  name: z.string().trim().min(2, "Business name must be at least 2 characters").max(140),
+  description: z
+    .string()
+    .trim()
+    .min(10, "Business description must be at least 10 characters")
+    .max(2500),
   primary_phone: z
     .string()
+    .trim()
     .min(9, "Enter a valid primary phone number")
     .max(50, "Primary phone number must be at most 50 characters"),
   whatsapp_phone: z
     .string()
+    .trim()
     .max(50, "WhatsApp phone number must be at most 50 characters")
     .optional()
     .nullable(),
-  business_email: z.string().email("Enter a valid business email"),
+  business_email: z.string().trim().email("Enter a valid business email"),
   headquarters_location_id: z.string().uuid("Select headquarters location"),
-  physical_address: z.string().min(3, "Physical address is required").max(250),
-  registration_number: z.string().max(80).optional().nullable(),
-  tin_number: z.string().max(80).optional().nullable(),
+  physical_address: z.string().trim().min(3, "Physical address is required").max(250),
+  registration_number: z.string().trim().max(80).optional().nullable(),
+  tin_number: z.string().trim().max(80).optional().nullable(),
   covers_all_uganda: z.boolean().default(false),
   verification_documents: z
     .array(

@@ -21,9 +21,9 @@ export async function upsertBusinessProfileAction(
     }
 
     const data = parsed.data;
-    const supabase = await createClient();
+    const admin = createAdminClient();
 
-    const { data: existing } = await supabase
+    const { data: existing } = await admin
       .from("businesses")
       .select("id")
       .eq("owner_profile_id", auth.userId)
@@ -31,7 +31,7 @@ export async function upsertBusinessProfileAction(
       .maybeSingle<{ id: string }>();
 
     if (existing) {
-      const { error } = await supabase
+      const { error } = await admin
         .from("businesses")
         .update({
           name: data.name,
@@ -53,15 +53,24 @@ export async function upsertBusinessProfileAction(
 
       if (error) throw new AppError(error.message, "DB_ERROR", 500);
 
+      // Ensure owner membership row exists so member-scoped policies always work
+      await admin
+        .from("business_members")
+        .upsert(
+          { business_id: existing.id, profile_id: auth.userId, member_role: "owner" },
+          { onConflict: "business_id,profile_id", ignoreDuplicates: true }
+        );
+
+      await recomputeCoverageForBusiness(existing.id);
       revalidatePath("/app/business");
       revalidatePath("/app/business/profile");
+      revalidatePath("/coverage");
       return { ok: true, data: { businessId: existing.id } };
     }
 
     const baseSlug = slugify(data.name) || "business";
     const uniqueSlug = `${baseSlug}-${Math.random().toString(36).slice(2, 6)}`;
 
-    const admin = createAdminClient();
     const { data: created, error } = await admin
       .from("businesses")
       .insert({
@@ -132,23 +141,47 @@ export async function updateBusinessCategoriesAndAreasAction(params: {
   locationIds: string[];
 }): Promise<ActionResult> {
   try {
-    await assertRole(["merchant", "admin", "owner"]);
-    const supabase = await createClient();
+    const auth = await assertRole(["merchant", "admin", "owner"]);
+    const admin = createAdminClient();
 
-    await supabase.from("business_categories").delete().eq("business_id", params.businessId);
+    if (auth.profile.role === "merchant") {
+      const { data: biz } = await admin
+        .from("businesses")
+        .select("id")
+        .eq("id", params.businessId)
+        .eq("owner_profile_id", auth.userId)
+        .is("deleted_at", null)
+        .maybeSingle();
+      if (!biz) {
+        throw new AppError("You do not have permission to update this business.", "FORBIDDEN", 403);
+      }
+    }
+
+    const { error: delCatsErr } = await admin
+      .from("business_categories")
+      .delete()
+      .eq("business_id", params.businessId);
+    if (delCatsErr) throw new AppError(delCatsErr.message, "DB_ERROR", 500);
+
     if (params.categoryIds.length > 0) {
-      await supabase.from("business_categories").insert(
+      const { error: insCatsErr } = await admin.from("business_categories").insert(
         params.categoryIds.map((catId, idx) => ({
           business_id: params.businessId,
           category_id: catId,
           is_primary: idx === 0,
         }))
       );
+      if (insCatsErr) throw new AppError(insCatsErr.message, "DB_ERROR", 500);
     }
 
-    await supabase.from("business_service_areas").delete().eq("business_id", params.businessId);
+    const { error: delAreasErr } = await admin
+      .from("business_service_areas")
+      .delete()
+      .eq("business_id", params.businessId);
+    if (delAreasErr) throw new AppError(delAreasErr.message, "DB_ERROR", 500);
+
     if (params.locationIds.length > 0) {
-      await supabase.from("business_service_areas").insert(
+      const { error: insAreasErr } = await admin.from("business_service_areas").insert(
         params.locationIds.map((locId) => ({
           business_id: params.businessId,
           location_id: locId,
@@ -156,6 +189,7 @@ export async function updateBusinessCategoriesAndAreasAction(params: {
           onsite_service_available: true,
         }))
       );
+      if (insAreasErr) throw new AppError(insAreasErr.message, "DB_ERROR", 500);
     }
 
     revalidatePath("/app/business/catalogue");

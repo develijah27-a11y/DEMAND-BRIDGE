@@ -8,6 +8,8 @@ import { uploadValidatedFile, type UploadedFileRef } from "@/lib/upload";
 import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
+import { Alert } from "@/components/ui/Alert";
+import { useToast } from "@/components/ui/Toast";
 import type { Category, Location, RequestType, RequestUrgency } from "@/types/database";
 
 export function RequestWizard({
@@ -26,6 +28,7 @@ export function RequestWizard({
   defaultPhone?: string | null;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [requestType, setRequestType] = useState<RequestType>("product");
   const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
@@ -121,34 +124,43 @@ export function RequestWizard({
     if (deliveryOrSpecs) attributes.delivery_or_specs = deliveryOrSpecs;
     if (warrantyOrAlternatives) attributes.warranty_or_alternatives = warrantyOrAlternatives;
 
-    const res = await createPurchaseRequestAction({
-      request_type: requestType,
-      category_id: categoryId,
-      location_id: locationId,
-      title,
-      description,
-      quantity: quantity ? Number(quantity) : null,
-      quantity_unit: quantityUnit || null,
-      budget_min_ugx: budgetMin ? Number(budgetMin) : null,
-      budget_max_ugx: budgetMax ? Number(budgetMax) : null,
-      deadline_date: deadlineDate || null,
-      urgency,
-      contact_name: contactName,
-      contact_phone: contactPhone || null,
-      contact_email: contactEmail || null,
-      consent_to_share_contact: consent,
-      attributes,
-      attachments,
-    });
+    try {
+      const res = await createPurchaseRequestAction({
+        request_type: requestType,
+        category_id: categoryId,
+        location_id: locationId,
+        title,
+        description,
+        quantity: quantity ? Number(quantity) : null,
+        quantity_unit: quantityUnit || null,
+        budget_min_ugx: budgetMin ? Number(budgetMin) : null,
+        budget_max_ugx: budgetMax ? Number(budgetMax) : null,
+        deadline_date: deadlineDate || null,
+        urgency,
+        contact_name: contactName,
+        contact_phone: contactPhone || null,
+        contact_email: contactEmail || null,
+        consent_to_share_contact: consent,
+        attributes,
+        attachments,
+      });
 
-    setLoading(false);
-    if (!res.ok) {
-      setError(res.error);
-      return;
+      if (!res.ok) {
+        setError(res.error);
+        toast.error("Could not submit request", res.error);
+        return;
+      }
+
+      toast.success("Request submitted", "DemandBridge is matching your request with verified suppliers.");
+      router.push(`/app/customer/requests/${res.data.requestId}`);
+      router.refresh();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to submit request.";
+      setError(msg);
+      toast.error("Submission failed", msg);
+    } finally {
+      setLoading(false);
     }
-
-    router.push(`/app/customer/requests/${res.data.requestId}`);
-    router.refresh();
   }
 
   return (
@@ -161,9 +173,9 @@ export function RequestWizard({
       </CardHeader>
       <CardContent>
         {error ? (
-          <div role="alert" className="animate-shake mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
+          <Alert variant="error" className="mb-4">
             {error}
-          </div>
+          </Alert>
         ) : null}
 
         <form onSubmit={handleSubmit} className="space-y-6">
