@@ -4,6 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { buttonVariants } from "@/components/ui/Button";
+import { formatStatusLabel, getOrderStatusMeta } from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 
 export default async function CustomerOrdersPage() {
@@ -35,30 +38,22 @@ export default async function CustomerOrdersPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold text-[var(--text-primary)]">My Orders</h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Track accepted quotations, schedule pickup or delivery, confirm receipt, and manage payments.
-          </p>
-        </div>
-        <Link
-          href="/app/customer/offers"
-          className="inline-flex h-10 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-        >
-          Compare Quotations
-        </Link>
-      </div>
+      <PageHeader
+        title="My Orders"
+        description="Track accepted quotations, schedule pickup or delivery, confirm receipt, and manage payments."
+        actions={
+          <Link href="/app/customer/offers" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            Compare Quotations
+          </Link>
+        }
+      />
 
       {orderList.length === 0 && fallbackList.length === 0 ? (
         <EmptyState
           title="No confirmed orders yet"
           description="Accept a quotation from a verified seller to convert it into a confirmed order."
           action={
-            <Link
-              href="/app/customer/offers"
-              className="rounded-lg bg-[#DC2626] px-4 py-2 text-sm font-medium text-white hover:bg-[#B91C1C]"
-            >
+            <Link href="/app/customer/offers" className={buttonVariants({ variant: "primary" })}>
               View Quotations
             </Link>
           }
@@ -72,28 +67,19 @@ export default async function CustomerOrdersPage() {
             const req = (
               Array.isArray(o.purchase_requests) ? o.purchase_requests[0] : o.purchase_requests
             ) as { title?: string } | null;
+            const statusMeta = getOrderStatusMeta(o.status);
             return (
               <Card key={o.id} className="transition-colors hover:border-[#DC2626]/40">
                 <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge
-                        tone={
-                          o.status === "completed"
-                            ? "success"
-                            : o.status === "cancelled" || o.status === "disputed"
-                              ? "danger"
-                              : "info"
-                        }
-                      >
-                        {o.status.replace(/_/g, " ")}
-                      </Badge>
-                      <Badge tone="neutral">{o.fulfillment_method}</Badge>
+                      <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
+                      <Badge tone="neutral">{formatStatusLabel(o.fulfillment_method)}</Badge>
                     </div>
                     <p className="mt-2 text-base font-semibold text-[var(--text-primary)]">
                       {req?.title ?? "Confirmed Order"}
                     </p>
-                    <p className="text-xs text-[var(--text-muted)]">
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                       Seller: {biz?.name ?? "Verified Seller"} ·{" "}
                       {o.scheduled_date
                         ? `Scheduled: ${formatDate(o.scheduled_date)}`
@@ -106,7 +92,7 @@ export default async function CustomerOrdersPage() {
                     </p>
                     <Link
                       href={`/app/customer/orders/${o.id}`}
-                      className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white hover:bg-[#B91C1C]"
+                      className={buttonVariants({ variant: "primary", size: "md" })}
                     >
                       Manage Order
                     </Link>
@@ -140,7 +126,7 @@ export default async function CustomerOrdersPage() {
                     </p>
                     <Link
                       href={`/app/customer/offers/${q.id}`}
-                      className="inline-flex h-10 items-center justify-center rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white hover:bg-[#B91C1C]"
+                      className={buttonVariants({ variant: "primary", size: "md" })}
                     >
                       View Order
                     </Link>

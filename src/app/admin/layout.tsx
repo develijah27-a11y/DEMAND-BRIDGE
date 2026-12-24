@@ -18,24 +18,24 @@ export default async function AdminLayout({
     .is("read_at", null);
 
   const navItems: NavItem[] = [
-    { href: "/admin", label: "Overview", icon: "dashboard", mobilePrimary: true },
-    { href: "/admin/verification", label: "Merchant Verification", shortLabel: "Verify", icon: "verification", mobilePrimary: true },
-    { href: "/admin/requests", label: "Customer Requests", shortLabel: "Requests", icon: "requests", mobilePrimary: true },
-    { href: "/admin/matching", label: "Matching & Coverage", shortLabel: "Matching", icon: "pipeline", mobilePrimary: true },
-    { href: "/admin/businesses", label: "Businesses", icon: "building" },
-    { href: "/admin/customers", label: "Users & Customers", icon: "users" },
-    { href: "/admin/leads", label: "Leads", icon: "opportunities" },
-    { href: "/admin/quotations", label: "Quotations", icon: "quotes" },
-    { href: "/admin/categories", label: "Categories", icon: "categories" },
-    { href: "/admin/locations", label: "Districts & Coverage", icon: "locations" },
-    { href: "/admin/revenue", label: "Transactions & Disputes", icon: "billing" },
-    { href: "/admin/wallet", label: "Platform Wallet & Payouts", icon: "wallet" },
-    { href: "/admin/complaints", label: "Complaints", icon: "complaints" },
-    { href: "/admin/reports", label: "Reports", icon: "analytics" },
-    { href: "/admin/notifications", label: "Notifications", icon: "bell", badgeCount: count ?? 0 },
-    { href: "/admin/content", label: "Public Content", icon: "catalogue" },
-    { href: "/admin/audit", label: "Audit Logs", icon: "audit" },
-    { href: "/admin/settings", label: "System Settings", icon: "settings" },
+    { href: "/admin", label: "Overview", icon: "dashboard", group: "Operations" },
+    { href: "/admin/verification", label: "Merchant Verification", shortLabel: "Verify", icon: "verification", group: "Operations" },
+    { href: "/admin/requests", label: "Customer Requests", shortLabel: "Requests", icon: "requests", group: "Operations" },
+    { href: "/admin/matching", label: "Matching & Coverage", shortLabel: "Matching", icon: "pipeline", group: "Operations" },
+    { href: "/admin/leads", label: "Leads", icon: "opportunities", group: "Operations" },
+    { href: "/admin/quotations", label: "Quotations", icon: "quotes", group: "Operations" },
+    { href: "/admin/businesses", label: "Businesses", icon: "building", group: "Directory & Catalog" },
+    { href: "/admin/customers", label: "Users & Customers", icon: "users", group: "Directory & Catalog" },
+    { href: "/admin/categories", label: "Categories", icon: "categories", group: "Directory & Catalog" },
+    { href: "/admin/locations", label: "Districts & Coverage", icon: "locations", group: "Directory & Catalog" },
+    { href: "/admin/revenue", label: "Transactions & Disputes", icon: "billing", group: "Finance & Trust" },
+    { href: "/admin/wallet", label: "Platform Wallet & Payouts", icon: "wallet", group: "Finance & Trust" },
+    { href: "/admin/complaints", label: "Complaints", icon: "complaints", group: "Finance & Trust" },
+    { href: "/admin/reports", label: "Reports", icon: "analytics", group: "Finance & Trust" },
+    { href: "/admin/notifications", label: "Notifications", icon: "bell", group: "System", badgeCount: count ?? 0 },
+    { href: "/admin/content", label: "Public Content", icon: "catalogue", group: "System" },
+    { href: "/admin/audit", label: "Audit Logs", icon: "audit", group: "System" },
+    { href: "/admin/settings", label: "System Settings", icon: "settings", group: "System" },
   ];
 
   return (
@@ -43,6 +43,11 @@ export default async function AdminLayout({
       portalLabel="Admin"
       userEmail={auth.email}
       navItems={navItems}
+      portalSwitch={
+        auth.profile.role === "owner"
+          ? { href: "/owner", label: "Executive Console" }
+          : undefined
+      }
     >
       {children}
     </AppShell>

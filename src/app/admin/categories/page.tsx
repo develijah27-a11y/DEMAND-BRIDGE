@@ -2,6 +2,9 @@ import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ActionForm, ActionSubmitButton } from "@/components/ui/ActionForm";
+import { FieldLabel, Input } from "@/components/ui/Input";
 import { formatUGX } from "@/lib/utils";
 import { toggleCategoryActiveAction, upsertCategoryAction } from "@/modules/admin/actions";
 
@@ -16,24 +19,20 @@ export default async function AdminCategoriesPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-          Category Management
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Configure active categories, visibility, and pay-per-lead pricing in UGX.
-        </p>
-      </div>
+      <PageHeader
+        title="Category Management"
+        description="Configure active categories, public visibility, and pay-per-lead pricing in UGX."
+      />
 
       <Card>
         <CardHeader>
           <CardTitle>Add or Update Category</CardTitle>
         </CardHeader>
         <CardContent>
-          <form
+          <ActionForm
             action={async (formData: FormData) => {
               "use server";
-              await upsertCategoryAction({
+              return upsertCategoryAction({
                 name: String(formData.get("name") || ""),
                 slug: String(formData.get("slug") || ""),
                 description: String(formData.get("description") || ""),
@@ -42,67 +41,57 @@ export default async function AdminCategoriesPage() {
                 is_visible_publicly: true,
               });
             }}
-            className="grid gap-3 sm:grid-cols-4"
+            successTitle="Category saved"
+            successDescription="Public categories and matching rules have been updated."
+            resetOnSuccess
+            className="grid gap-3 sm:grid-cols-4 sm:items-end"
           >
-            <input
-              name="name"
-              required
-              placeholder="Category name"
-              className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
-            />
-            <input
-              name="slug"
-              required
-              placeholder="slug-name"
-              className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
-            />
-            <input
-              name="lead_price_ugx"
-              type="number"
-              defaultValue={3000}
-              required
-              className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
-            />
-            <button
-              type="submit"
-              className="h-9 rounded-lg bg-[#DC2626] px-3 text-xs font-medium text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
-            >
-              Save Category
-            </button>
-          </form>
+            <div>
+              <FieldLabel htmlFor="cat-name" required>Name</FieldLabel>
+              <Input id="cat-name" name="name" required placeholder="Category name" />
+            </div>
+            <div>
+              <FieldLabel htmlFor="cat-slug" required>Slug</FieldLabel>
+              <Input id="cat-slug" name="slug" required placeholder="slug-name" />
+            </div>
+            <div>
+              <FieldLabel htmlFor="cat-price" required>Lead Price (UGX)</FieldLabel>
+              <Input id="cat-price" name="lead_price_ugx" type="number" defaultValue={3000} min={0} required />
+            </div>
+            <ActionSubmitButton className="w-full sm:w-auto">Save Category</ActionSubmitButton>
+          </ActionForm>
         </CardContent>
       </Card>
 
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         {(categories ?? []).map((cat) => (
           <Card key={cat.id}>
             <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
                 <p className="text-sm font-semibold text-[var(--text-primary)]">{cat.name}</p>
-                <p className="text-xs text-[var(--text-muted)]">
-                  Slug: {cat.slug} · Lead Price: {formatUGX(cat.lead_price_ugx)}
+                <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                  Slug: <span className="font-mono">{cat.slug}</span> · Lead Price:{" "}
+                  <strong className="tabular-nums text-[var(--text-primary)]">{formatUGX(cat.lead_price_ugx)}</strong>
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 <Badge tone={cat.is_active ? "success" : "neutral"}>
                   {cat.is_active ? "Active" : "Inactive"}
                 </Badge>
-                <form
+                <ActionForm
                   action={async () => {
                     "use server";
-                    await toggleCategoryActiveAction({
+                    return toggleCategoryActiveAction({
                       categoryId: cat.id,
                       isActive: !cat.is_active,
                     });
                   }}
+                  successTitle={cat.is_active ? "Category deactivated" : "Category activated"}
                 >
-                  <button
-                    type="submit"
-                    className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-                  >
+                  <ActionSubmitButton variant="outline" size="sm">
                     {cat.is_active ? "Deactivate" : "Activate"}
-                  </button>
-                </form>
+                  </ActionSubmitButton>
+                </ActionForm>
               </div>
             </CardContent>
           </Card>

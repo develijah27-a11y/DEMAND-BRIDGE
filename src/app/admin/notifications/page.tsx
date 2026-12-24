@@ -1,8 +1,10 @@
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { DataTable } from "@/components/ui/DataTable";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { formatStatusLabel } from "@/lib/status";
+import { formatDate } from "@/lib/utils";
 
 export default async function AdminNotificationsPage() {
   await requireRole(["admin", "owner"]);
@@ -17,23 +19,44 @@ export default async function AdminNotificationsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Notification Delivery Logs</h1>
-      {list.length === 0 ? (
-        <EmptyState title="No deliveries logged" description="In-app and email delivery statuses appear here." />
-      ) : (
-        <div className="space-y-2">
-          {list.map((d) => (
-            <Card key={d.id}>
-              <CardContent className="flex items-center justify-between p-4 text-xs">
-                <span>
-                  Channel: <strong>{d.channel}</strong> · Provider: {d.provider ?? "—"}
-                </span>
-                <Badge tone={d.status === "sent" ? "success" : "warning"}>{d.status}</Badge>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+      <PageHeader
+        title="Notification Delivery Logs"
+        description="Monitor in-app and email notification dispatch status."
+      />
+      <DataTable
+        caption="Notification deliveries"
+        rows={list}
+        rowKey={(d) => d.id}
+        emptyTitle="No deliveries logged"
+        emptyDescription="In-app and email delivery statuses appear here."
+        columns={[
+          {
+            key: "channel",
+            header: "Channel",
+            render: (d) => <span className="font-medium">{formatStatusLabel(d.channel)}</span>,
+          },
+          {
+            key: "provider",
+            header: "Provider",
+            render: (d) => <span className="text-xs text-[var(--text-secondary)]">{d.provider ?? "—"}</span>,
+          },
+          {
+            key: "created",
+            header: "Sent At",
+            render: (d) => <span className="text-xs text-[var(--text-muted)]">{formatDate(d.created_at)}</span>,
+          },
+          {
+            key: "status",
+            header: "Status",
+            align: "right",
+            render: (d) => (
+              <Badge tone={d.status === "sent" ? "success" : d.status === "failed" ? "danger" : "warning"}>
+                {formatStatusLabel(d.status)}
+              </Badge>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

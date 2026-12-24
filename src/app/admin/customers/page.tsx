@@ -3,11 +3,23 @@ import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { FilterToolbar } from "@/components/ui/FilterToolbar";
+import { ActionForm, ActionSubmitButton } from "@/components/ui/ActionForm";
+import { buttonVariants } from "@/components/ui/Button";
+import { formatStatusLabel } from "@/lib/status";
 import { toggleUserActiveAction } from "@/modules/admin/actions";
 import { formatDate } from "@/lib/utils";
 
-export default async function AdminCustomersPage() {
-  await requireRole(["admin", "owner"]);
+export default async function AdminCustomersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string }>;
+}) {
+  const [{ q, status }] = await Promise.all([
+    searchParams,
+    requireRole(["admin", "owner"]),
+  ]);
   const admin = createAdminClient();
   const { data } = await admin
     .from("profiles")
@@ -16,31 +28,60 @@ export default async function AdminCustomersPage() {
     .order("created_at", { ascending: false })
     .limit(150);
 
-  const list = data ?? [];
+  const all = data ?? [];
+  const query = (q ?? "").trim().toLowerCase();
+  const statusFilter = status ?? "all";
+
+  const filtered = all.filter((c) => {
+    const matchesQuery =
+      !query ||
+      (c.full_name ?? "").toLowerCase().includes(query) ||
+      (c.email ?? "").toLowerCase().includes(query) ||
+      (c.phone ?? "").toLowerCase().includes(query);
+    if (!matchesQuery) return false;
+    if (statusFilter === "customer") return c.role === "customer";
+    if (statusFilter === "merchant") return c.role === "merchant";
+    if (statusFilter === "deactivated") return !c.is_active;
+    return true;
+  });
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-          Users &amp; Customers
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Inspect user details, verification status, activity, and manage account access.
-        </p>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <PageHeader
+        title="Users & Customers"
+        description="Inspect user details, verification status, activity, and manage account access."
+      />
+
+      <FilterToolbar
+        basePath="/admin/customers"
+        initialQuery={q ?? ""}
+        initialStatus={statusFilter}
+        searchPlaceholder="Search by name, email, or phone..."
+        resultCount={filtered.length}
+        statusOptions={[
+          { value: "all", label: "All", count: all.length },
+          { value: "customer", label: "Customers", count: all.filter((c) => c.role === "customer").length },
+          { value: "merchant", label: "Merchants", count: all.filter((c) => c.role === "merchant").length },
+          { value: "deactivated", label: "Deactivated", count: all.filter((c) => !c.is_active).length },
+        ]}
+      />
 
       <DataTable
         caption="Registered users"
-        rows={list}
+        rows={filtered}
         rowKey={(c) => c.id}
-        emptyTitle="No users registered"
-        emptyDescription="Customer and merchant accounts appear here."
+        emptyTitle={all.length === 0 ? "No users registered" : "No matching users"}
+        emptyDescription={
+          all.length === 0
+            ? "Customer and merchant accounts appear here."
+            : "Try adjusting your search or filter."
+        }
         columns={[
           {
             key: "name",
             header: "User",
             render: (c) => (
-              <Link href={`/admin/customers/${c.id}`} className="block group">
+              <Link href={`/admin/customers/${c.id}`} className="group block">
                 <p className="font-medium text-[var(--text-primary)] group-hover:text-[#DC2626] dark:group-hover:text-[#F87171]">
                   {c.full_name || "Unnamed User"}
                 </p>
@@ -53,7 +94,7 @@ export default async function AdminCustomersPage() {
             header: "Role",
             render: (c) => (
               <Badge tone={c.role === "merchant" ? "gold" : "neutral"}>
-                {c.role}
+                {formatStatusLabel(c.role)}
               </Badge>
             ),
           },
@@ -81,26 +122,32 @@ export default async function AdminCustomersPage() {
             header: "Action",
             align: "right",
             render: (c) => (
-              <div className="flex items-center justify-end gap-2">
+              <div className="flex flex-wrap items-center justify-end gap-2">
                 <Link
                   href={`/admin/customers/${c.id}`}
-                  className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[#DC2626] hover:bg-[var(--bg-subtle)] dark:text-[#F87171]"
+                  className={buttonVariants({ variant: "ghost", size: "sm" })}
                 >
                   Details
                 </Link>
-                <form
+                <ActionForm
                   action={async () => {
                     "use server";
-                    await toggleUserActiveAction({ profileId: c.id, isActive: !c.is_active });
+                    return toggleUserActiveAction({ profileId: c.id, isActive: !c.is_active });
                   }}
+                  successTitle={c.is_active ? "Account deactivated" : "Account activated"}
+                  confirmTitle={c.is_active ? `Deactivate ${c.full_name || c.email}?` : undefined}
+                  confirmMessage={
+                    c.is_active
+                      ? "The user will lose access until their account is reactivated."
+                      : undefined
+                  }
+                  confirmLabel="Deactivate"
+                  confirmVariant="danger"
                 >
-                  <button
-                    type="submit"
-                    className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-                  >
+                  <ActionSubmitButton variant="outline" size="sm">
                     {c.is_active ? "Deactivate" : "Activate"}
-                  </button>
-                </form>
+                  </ActionSubmitButton>
+                </ActionForm>
               </div>
             ),
           },

@@ -6,19 +6,51 @@ const fieldBase =
 
 export function FieldLabel({
   htmlFor,
+  required,
+  className,
   children,
 }: {
   htmlFor?: string;
   required?: boolean;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
     <label
       htmlFor={htmlFor}
-      className="mb-1.5 block text-sm font-medium text-[var(--text-primary)]"
+      className={cn("mb-1.5 block text-sm font-medium text-[var(--text-primary)]", className)}
     >
       {children}
+      {required ? (
+        <span className="ml-0.5 text-[#DC2626] dark:text-[#EF4444]" aria-hidden="true">
+          *
+        </span>
+      ) : null}
     </label>
+  );
+}
+
+export function FieldHint({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return <p className={cn("mt-1 text-xs text-[var(--text-muted)]", className)}>{children}</p>;
+}
+
+export function FieldError({
+  className,
+  children,
+}: {
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <p role="alert" className={cn("mt-1 text-xs font-medium text-[#DC2626] dark:text-[#F87171]", className)}>
+      {children}
+    </p>
   );
 }
 

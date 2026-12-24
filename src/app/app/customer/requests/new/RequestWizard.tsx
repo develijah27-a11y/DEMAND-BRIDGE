@@ -2,20 +2,29 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Check, Paperclip, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { createPurchaseRequestAction } from "@/modules/requests/actions";
 import { uploadValidatedFile, type UploadedFileRef } from "@/lib/upload";
 import { Button } from "@/components/ui/Button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
+import { Card, CardContent, CardHeader } from "@/components/ui/Card";
+import { FieldHint, FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
 import { Alert } from "@/components/ui/Alert";
 import { useToast } from "@/components/ui/Toast";
+import { cn, formatUGX } from "@/lib/utils";
 import type { Category, Location, RequestType, RequestUrgency } from "@/types/database";
+
+const STEPS = [
+  { id: 1 as const, label: "Basics" },
+  { id: 2 as const, label: "Specifications" },
+  { id: 3 as const, label: "Contact & Submit" },
+];
 
 export function RequestWizard({
   categories,
   locations,
   isAuthenticated,
+  initialCategoryId,
   defaultName,
   defaultEmail,
   defaultPhone,
@@ -23,6 +32,7 @@ export function RequestWizard({
   categories: Category[];
   locations: Location[];
   isAuthenticated: boolean;
+  initialCategoryId?: string;
   defaultName?: string;
   defaultEmail?: string | null;
   defaultPhone?: string | null;
@@ -31,7 +41,7 @@ export function RequestWizard({
   const toast = useToast();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [requestType, setRequestType] = useState<RequestType>("product");
-  const [categoryId, setCategoryId] = useState(categories[0]?.id ?? "");
+  const [categoryId, setCategoryId] = useState(initialCategoryId || categories[0]?.id || "");
   const [locationId, setLocationId] = useState(locations[0]?.id ?? "");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -42,15 +52,14 @@ export function RequestWizard({
   const [deadlineDate, setDeadlineDate] = useState("");
   const [urgency, setUrgency] = useState<RequestUrgency>("normal");
 
-  // Conditional category/type-specific structured attributes
   const selectedCategory = categories.find((c) => c.id === categoryId);
+  const selectedLocation = locations.find((l) => l.id === locationId);
   const catSlug = selectedCategory?.slug ?? "";
   const [brandOrSkill, setBrandOrSkill] = useState("");
   const [conditionOrSite, setConditionOrSite] = useState("");
   const [deliveryOrSpecs, setDeliveryOrSpecs] = useState("");
   const [warrantyOrAlternatives, setWarrantyOrAlternatives] = useState("");
 
-  // Contact & OTP verification
   const [contactName, setContactName] = useState(defaultName || "");
   const [contactPhone, setContactPhone] = useState(defaultPhone || "");
   const [contactEmail, setContactEmail] = useState(defaultEmail || "");
@@ -64,8 +73,51 @@ export function RequestWizard({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  function validateStep1(): boolean {
+    if (!categoryId) {
+      setError("Please select a category for your request.");
+      return false;
+    }
+    if (!locationId) {
+      setError("Please select a district or location in Uganda.");
+      return false;
+    }
+    if (title.trim().length < 3) {
+      setError("Enter a clear request title (at least 3 characters).");
+      return false;
+    }
+    setError(null);
+    return true;
+  }
+
+  function validateStep2(): boolean {
+    if (description.trim().length < 10) {
+      setError("Add a detailed description (at least 10 characters) so merchants can quote accurately.");
+      return false;
+    }
+    if (budgetMin && budgetMax && Number(budgetMax) < Number(budgetMin)) {
+      setError("Maximum budget must be greater than or equal to minimum budget.");
+      return false;
+    }
+    setError(null);
+    return true;
+  }
+
+  function goToStep(target: 1 | 2 | 3) {
+    if (target <= step) {
+      setError(null);
+      setStep(target);
+      return;
+    }
+    if (target === 2 && validateStep1()) {
+      setStep(2);
+    } else if (target === 3 && validateStep1() && validateStep2()) {
+      setStep(3);
+    }
+  }
+
   async function handleSendOtp() {
-    if (!contactEmail) {
+    if (!contactEmail.trim()) {
       setError("Enter your email address to receive a verification code.");
       return;
     }
@@ -74,10 +126,11 @@ export function RequestWizard({
     try {
       const supabase = createClient();
       const { error: otpErr } = await supabase.auth.signInWithOtp({
-        email: contactEmail,
+        email: contactEmail.trim(),
       });
       if (otpErr) throw otpErr;
       setOtpSent(true);
+      toast.info("Verification code sent", "Check your email inbox for your 6-digit code.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send verification code.");
     } finally {
@@ -91,14 +144,15 @@ export function RequestWizard({
     try {
       const supabase = createClient();
       const { error: verErr } = await supabase.auth.verifyOtp({
-        email: contactEmail,
-        token: otpCode,
+        email: contactEmail.trim(),
+        token: otpCode.trim(),
         type: "email",
       });
       if (verErr) throw verErr;
       setAuthed(true);
+      toast.success("Email verified", "You can now submit your request.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Invalid code.");
+      setError(err instanceof Error ? err.message : "Invalid verification code.");
     } finally {
       setLoading(false);
     }
@@ -110,6 +164,10 @@ export function RequestWizard({
       setError("Please verify your email first so your request is securely linked to you.");
       return;
     }
+    if (!contactName.trim()) {
+      setError("Please enter your name.");
+      return;
+    }
     if (!consent) {
       setError("Please confirm consent to share your request details with matched businesses.");
       return;
@@ -119,27 +177,27 @@ export function RequestWizard({
     setError(null);
 
     const attributes: Record<string, string> = {};
-    if (brandOrSkill) attributes.brand_or_skill = brandOrSkill;
-    if (conditionOrSite) attributes.condition_or_site = conditionOrSite;
-    if (deliveryOrSpecs) attributes.delivery_or_specs = deliveryOrSpecs;
-    if (warrantyOrAlternatives) attributes.warranty_or_alternatives = warrantyOrAlternatives;
+    if (brandOrSkill.trim()) attributes.brand_or_skill = brandOrSkill.trim();
+    if (conditionOrSite.trim()) attributes.condition_or_site = conditionOrSite.trim();
+    if (deliveryOrSpecs.trim()) attributes.delivery_or_specs = deliveryOrSpecs.trim();
+    if (warrantyOrAlternatives.trim()) attributes.warranty_or_alternatives = warrantyOrAlternatives.trim();
 
     try {
       const res = await createPurchaseRequestAction({
         request_type: requestType,
         category_id: categoryId,
         location_id: locationId,
-        title,
-        description,
+        title: title.trim(),
+        description: description.trim(),
         quantity: quantity ? Number(quantity) : null,
-        quantity_unit: quantityUnit || null,
+        quantity_unit: quantityUnit.trim() || null,
         budget_min_ugx: budgetMin ? Number(budgetMin) : null,
         budget_max_ugx: budgetMax ? Number(budgetMax) : null,
         deadline_date: deadlineDate || null,
         urgency,
-        contact_name: contactName,
-        contact_phone: contactPhone || null,
-        contact_email: contactEmail || null,
+        contact_name: contactName.trim(),
+        contact_phone: contactPhone.trim() || null,
+        contact_email: contactEmail.trim() || null,
         consent_to_share_contact: consent,
         attributes,
         attachments,
@@ -165,20 +223,54 @@ export function RequestWizard({
 
   return (
     <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle>Submit a New Request</CardTitle>
-          <span className="text-xs font-medium text-[var(--text-muted)]">Step {step} of 3</span>
-        </div>
+      <CardHeader className="pb-4">
+        <ol aria-label="Request progress" className="grid grid-cols-3 gap-2">
+          {STEPS.map((s) => {
+            const isComplete = step > s.id;
+            const isCurrent = step === s.id;
+            return (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  onClick={() => goToStep(s.id)}
+                  aria-current={isCurrent ? "step" : undefined}
+                  className={cn(
+                    "flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs font-medium transition-colors sm:px-3",
+                    isCurrent
+                      ? "border-[#DC2626] bg-[#DC2626]/6 text-[var(--text-primary)] dark:border-[#EF4444] dark:bg-[#EF4444]/12"
+                      : isComplete
+                        ? "border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[#DC2626]/40"
+                        : "border-transparent bg-[var(--bg-page)] text-[var(--text-muted)]"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums",
+                      isCurrent
+                        ? "bg-[#DC2626] text-white dark:bg-[#EF4444]"
+                        : isComplete
+                          ? "bg-[#111827] text-white dark:bg-white/20"
+                          : "bg-[var(--border-subtle)] text-[var(--text-secondary)]"
+                    )}
+                  >
+                    {isComplete ? <Check className="h-3 w-3" aria-hidden="true" /> : s.id}
+                  </span>
+                  <span className="truncate">{s.label}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ol>
       </CardHeader>
+
       <CardContent>
         {error ? (
-          <Alert variant="error" className="mb-4">
+          <Alert variant="error" className="mb-5">
             {error}
           </Alert>
         ) : null}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-6" noValidate>
           {step === 1 ? (
             <div className="space-y-5">
               <div>
@@ -195,10 +287,13 @@ export function RequestWizard({
                       key={opt.id}
                       type="button"
                       onClick={() => setRequestType(opt.id)}
-                      className={`rounded-md border p-3 text-left transition-colors ${requestType === opt.id
-                        ? "border-[#DC2626] bg-[#DC2626]/5 dark:border-[#EF4444] dark:bg-emerald-500/10"
-                        : "border-[var(--border-subtle)] hover:bg-[var(--bg-subtle)]"
-                        }`}
+                      aria-pressed={requestType === opt.id}
+                      className={cn(
+                        "rounded-lg border p-3.5 text-left transition-colors",
+                        requestType === opt.id
+                          ? "border-[#DC2626] bg-[#DC2626]/6 dark:border-[#EF4444] dark:bg-[#EF4444]/12"
+                          : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)]"
+                      )}
                     >
                       <p className="text-sm font-semibold text-[var(--text-primary)]">{opt.label}</p>
                       <p className="mt-1 text-xs text-[var(--text-secondary)]">{opt.desc}</p>
@@ -215,7 +310,10 @@ export function RequestWizard({
                   <Select
                     id="category"
                     value={categoryId}
-                    onChange={(e) => setCategoryId(e.target.value)}
+                    onChange={(e) => {
+                      setCategoryId(e.target.value);
+                      setError(null);
+                    }}
                     required
                   >
                     {categories.map((c) => (
@@ -232,7 +330,10 @@ export function RequestWizard({
                   <Select
                     id="location"
                     value={locationId}
-                    onChange={(e) => setLocationId(e.target.value)}
+                    onChange={(e) => {
+                      setLocationId(e.target.value);
+                      setError(null);
+                    }}
                     required
                   >
                     {locations.map((l) => (
@@ -252,13 +353,17 @@ export function RequestWizard({
                   id="title"
                   required
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (error) setError(null);
+                  }}
                   placeholder="e.g., 5kVA Solar Inverter + 4 Lithium Batteries in Wakiso"
                 />
+                <FieldHint>Keep it short and specific so relevant suppliers spot it quickly.</FieldHint>
               </div>
 
-              <div className="flex justify-end">
-                <Button type="button" onClick={() => setStep(2)}>
+              <div className="flex justify-end border-t border-[var(--border-subtle)] pt-4">
+                <Button type="button" onClick={() => goToStep(2)}>
                   Continue to Specifications
                 </Button>
               </div>
@@ -275,9 +380,13 @@ export function RequestWizard({
                   id="description"
                   required
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    if (error) setError(null);
+                  }}
                   placeholder="Describe exact specifications, quality expectations, or scope of work..."
                 />
+                <FieldHint>Minimum 10 characters. More detail leads to more accurate pricing.</FieldHint>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
@@ -334,7 +443,7 @@ export function RequestWizard({
                 />
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-4">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <FieldLabel htmlFor="qty">Quantity</FieldLabel>
                   <Input
@@ -361,7 +470,10 @@ export function RequestWizard({
                     type="number"
                     min="0"
                     value={budgetMin}
-                    onChange={(e) => setBudgetMin(e.target.value)}
+                    onChange={(e) => {
+                      setBudgetMin(e.target.value);
+                      if (error) setError(null);
+                    }}
                   />
                 </div>
                 <div>
@@ -371,7 +483,10 @@ export function RequestWizard({
                     type="number"
                     min="0"
                     value={budgetMax}
-                    onChange={(e) => setBudgetMax(e.target.value)}
+                    onChange={(e) => {
+                      setBudgetMax(e.target.value);
+                      if (error) setError(null);
+                    }}
                   />
                 </div>
               </div>
@@ -411,11 +526,11 @@ export function RequestWizard({
                 />
               </div>
 
-              <div className="flex justify-between">
-                <Button type="button" variant="outline" onClick={() => setStep(1)}>
+              <div className="flex flex-wrap justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
+                <Button type="button" variant="outline" onClick={() => goToStep(1)}>
                   Back
                 </Button>
-                <Button type="button" onClick={() => setStep(3)}>
+                <Button type="button" onClick={() => goToStep(3)}>
                   Continue to Verification
                 </Button>
               </div>
@@ -423,7 +538,30 @@ export function RequestWizard({
           ) : null}
 
           {step === 3 ? (
-            <div className="space-y-4">
+            <div className="space-y-5">
+              {/* Compact Review Summary */}
+              <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/55 p-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                  Request Summary
+                </p>
+                <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">{title}</p>
+                <div className="mt-2 grid gap-x-4 gap-y-1 text-xs text-[var(--text-secondary)] sm:grid-cols-2">
+                  <span>Type: <strong className="capitalize text-[var(--text-primary)]">{requestType}</strong></span>
+                  <span>Category: <strong className="text-[var(--text-primary)]">{selectedCategory?.name ?? "—"}</strong></span>
+                  <span>District: <strong className="text-[var(--text-primary)]">{selectedLocation?.name ?? "—"}</strong></span>
+                  <span>
+                    Budget:{" "}
+                    <strong className="tabular-nums text-[var(--text-primary)]">
+                      {budgetMax
+                        ? `${budgetMin ? `${formatUGX(Number(budgetMin))} – ` : "Up to "}${formatUGX(Number(budgetMax))}`
+                        : budgetMin
+                          ? `From ${formatUGX(Number(budgetMin))}`
+                          : "Flexible"}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <FieldLabel htmlFor="cname" required>
@@ -463,7 +601,7 @@ export function RequestWizard({
               </div>
 
               {!authed ? (
-                <div className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
+                <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)] p-4">
                   <p className="text-sm font-medium text-[var(--text-primary)]">
                     Verify your email to submit (no password required)
                   </p>
@@ -482,7 +620,7 @@ export function RequestWizard({
                       Send Verification Code
                     </Button>
                   ) : (
-                    <div className="mt-3 flex gap-2">
+                    <div className="mt-3 flex flex-wrap gap-2">
                       <Input
                         value={otpCode}
                         onChange={(e) => setOtpCode(e.target.value)}
@@ -503,46 +641,73 @@ export function RequestWizard({
               ) : null}
 
               {authed ? (
-                <div>
+                <div className="space-y-2">
                   <FieldLabel htmlFor="req-files">Optional Attachments (Images or PDF, max 5 MB)</FieldLabel>
-                  <input
-                    id="req-files"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,application/pdf"
-                    disabled={uploading}
-                    onChange={async (e) => {
-                      const file = e.target.files?.[0];
-                      if (!file) return;
-                      setUploading(true);
-                      setError(null);
-                      try {
-                        const uploaded = await uploadValidatedFile(file, "request_attachment");
-                        setAttachments((prev) => [...prev, uploaded]);
-                      } catch (err) {
-                        setError(err instanceof Error ? err.message : "Upload failed.");
-                      } finally {
-                        setUploading(false);
-                        e.target.value = "";
-                      }
-                    }}
-                    className="block w-full text-xs text-[var(--text-secondary)]"
-                  />
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label
+                      htmlFor="req-files"
+                      className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 text-xs font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-subtle)]"
+                    >
+                      <Paperclip className="h-3.5 w-3.5 text-[#DC2626] dark:text-[#EF4444]" aria-hidden="true" />
+                      <span>{uploading ? "Uploading..." : "Attach File"}</span>
+                    </label>
+                    <input
+                      id="req-files"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,application/pdf"
+                      disabled={uploading}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setUploading(true);
+                        setError(null);
+                        try {
+                          const uploaded = await uploadValidatedFile(file, "request_attachment");
+                          setAttachments((prev) => [...prev, uploaded]);
+                          toast.success("File attached", uploaded.file_name);
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : "Upload failed.");
+                        } finally {
+                          setUploading(false);
+                          e.target.value = "";
+                        }
+                      }}
+                      className="sr-only"
+                    />
+                  </div>
                   {attachments.length > 0 ? (
-                    <ul className="mt-2 space-y-1 text-xs text-[var(--text-muted)]">
+                    <ul className="space-y-1.5 pt-1">
                       {attachments.map((a) => (
-                        <li key={a.storage_path}>Attached: {a.file_name}</li>
+                        <li
+                          key={a.storage_path}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] px-3 py-1.5 text-xs text-[var(--text-primary)]"
+                        >
+                          <span className="truncate">{a.file_name}</span>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${a.file_name}`}
+                            onClick={() =>
+                              setAttachments((prev) =>
+                                prev.filter((item) => item.storage_path !== a.storage_path)
+                              )
+                            }
+                            className="rounded p-0.5 text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] hover:text-[#DC2626]"
+                          >
+                            <X className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </li>
                       ))}
                     </ul>
                   ) : null}
                 </div>
               ) : null}
 
-              <label className="flex items-start gap-2.5 text-sm text-[var(--text-secondary)]">
+              <label className="flex items-start gap-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3 text-xs leading-relaxed text-[var(--text-secondary)]">
                 <input
                   type="checkbox"
                   checked={consent}
                   onChange={(e) => setConsent(e.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-[var(--border-subtle)]"
+                  className="mt-0.5 h-4 w-4 shrink-0 rounded border-[var(--border-subtle)]"
                 />
                 <span>
                   I consent to DemandBridge sharing my request details with up to 5 matched
@@ -551,11 +716,11 @@ export function RequestWizard({
                 </span>
               </label>
 
-              <div className="flex justify-between">
-                <Button type="button" variant="outline" onClick={() => setStep(2)}>
+              <div className="flex flex-wrap justify-between gap-2 border-t border-[var(--border-subtle)] pt-4">
+                <Button type="button" variant="outline" onClick={() => goToStep(2)}>
                   Back
                 </Button>
-                <Button type="submit" loading={loading} disabled={!authed}>
+                <Button type="submit" loading={loading || uploading} disabled={!authed}>
                   Submit &amp; Match Businesses
                 </Button>
               </div>

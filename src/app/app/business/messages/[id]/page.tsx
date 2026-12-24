@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { ConversationThread, type ThreadMessage } from "@/components/domain/ConversationThread";
 
 export default async function MerchantConversationDetailPage({
@@ -32,10 +32,13 @@ export default async function MerchantConversationDetailPage({
   const reqObj = req as { title?: string; contact_name?: string } | null;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <Link href="/app/business/messages" className="text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]">
-        ← Back to Messages
-      </Link>
+    <div className="mx-auto max-w-3xl space-y-5">
+      <PageHeader
+        backHref="/app/business/messages"
+        backLabel="Back to Messages"
+        title={reqObj?.contact_name || "Customer"}
+        description={`Request: ${reqObj?.title ?? "—"}`}
+      />
       <ConversationThread
         conversationId={conv.id}
         title={reqObj?.contact_name || "Customer"}

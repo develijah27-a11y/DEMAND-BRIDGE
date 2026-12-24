@@ -1,13 +1,35 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/Badge";
 import { DataTable } from "@/components/ui/DataTable";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { FilterToolbar } from "@/components/ui/FilterToolbar";
+import { buttonVariants } from "@/components/ui/Button";
+import { formatStatusLabel, getRequestStatusMeta } from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 import type { PurchaseRequest } from "@/types/database";
 
-export default async function CustomerRequestsPage() {
-  const auth = await requireRole(["customer", "admin", "owner"]);
+const ACTIVE_STATUSES = [
+  "draft",
+  "pending_verification",
+  "verified",
+  "matching",
+  "matched",
+  "partially_fulfilled",
+  "no_available_suppliers",
+];
+
+export default async function CustomerRequestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; status?: string }>;
+}) {
+  const [{ q, status }, auth] = await Promise.all([
+    searchParams,
+    requireRole(["customer", "admin", "owner"]),
+  ]);
   const supabase = await createClient();
 
   const { data } = await supabase
@@ -17,33 +39,84 @@ export default async function CustomerRequestsPage() {
     .is("deleted_at", null)
     .order("created_at", { ascending: false });
 
-  const requests = (data as PurchaseRequest[]) ?? [];
+  const allRequests = (data as PurchaseRequest[]) ?? [];
+  const query = (q ?? "").trim().toLowerCase();
+  const statusFilter = status ?? "all";
+
+  const filtered = allRequests.filter((req) => {
+    const matchesQuery =
+      !query ||
+      req.title.toLowerCase().includes(query) ||
+      req.description.toLowerCase().includes(query);
+    if (!matchesQuery) return false;
+    if (statusFilter === "active") return ACTIVE_STATUSES.includes(req.status);
+    if (statusFilter === "offers_received") return req.status === "offers_received";
+    if (statusFilter === "completed") return req.status === "selected" || req.status === "fulfilled";
+    if (statusFilter === "cancelled") return req.status === "cancelled" || req.status === "expired";
+    return true;
+  });
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
-            My Requests
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            Track matching progress, compare quotations, and manage active requests.
-          </p>
-        </div>
-        <Link
-          href="/app/customer/requests/new"
-          className="inline-flex h-10 items-center justify-center rounded-lg bg-[#DC2626] px-4 text-sm font-medium text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
-        >
-          New Request
-        </Link>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-6">
+      <PageHeader
+        title="My Requests"
+        description="Track matching progress, compare quotations, and manage active requests."
+        actions={
+          <Link href="/app/customer/requests/new" className={buttonVariants({ variant: "primary" })}>
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            New Request
+          </Link>
+        }
+      />
+
+      <FilterToolbar
+        basePath="/app/customer/requests"
+        initialQuery={q ?? ""}
+        initialStatus={statusFilter}
+        searchPlaceholder="Search your requests..."
+        resultCount={filtered.length}
+        statusOptions={[
+          { value: "all", label: "All", count: allRequests.length },
+          {
+            value: "active",
+            label: "Active",
+            count: allRequests.filter((r) => ACTIVE_STATUSES.includes(r.status)).length,
+          },
+          {
+            value: "offers_received",
+            label: "Offers Received",
+            count: allRequests.filter((r) => r.status === "offers_received").length,
+          },
+          {
+            value: "completed",
+            label: "Selected / Done",
+            count: allRequests.filter((r) => r.status === "selected" || r.status === "fulfilled").length,
+          },
+          {
+            value: "cancelled",
+            label: "Cancelled",
+            count: allRequests.filter((r) => r.status === "cancelled" || r.status === "expired").length,
+          },
+        ]}
+      />
 
       <DataTable
         caption="Customer purchase requests"
-        rows={requests}
+        rows={filtered}
         rowKey={(r) => r.id}
-        emptyTitle="No requests submitted"
-        emptyDescription="Create your first request to get matched with verified businesses."
+        emptyTitle={allRequests.length === 0 ? "No requests submitted" : "No matching requests"}
+        emptyDescription={
+          allRequests.length === 0
+            ? "Create your first request to get matched with verified businesses."
+            : "Try clearing your search or selecting a different status filter."
+        }
+        emptyAction={
+          allRequests.length === 0 ? (
+            <Link href="/app/customer/requests/new" className={buttonVariants({ variant: "primary" })}>
+              Create Request
+            </Link>
+          ) : undefined
+        }
         columns={[
           {
             key: "title",
@@ -61,7 +134,9 @@ export default async function CustomerRequestsPage() {
             key: "type",
             header: "Type",
             render: (req) => (
-              <span className="text-xs uppercase text-[var(--text-muted)]">{req.request_type}</span>
+              <span className="text-xs font-medium text-[var(--text-secondary)]">
+                {formatStatusLabel(req.request_type)}
+              </span>
             ),
           },
           {
@@ -85,19 +160,10 @@ export default async function CustomerRequestsPage() {
             key: "status",
             header: "Status",
             align: "right",
-            render: (req) => (
-              <Badge
-                tone={
-                  req.status === "offers_received" || req.status === "fulfilled"
-                    ? "success"
-                    : req.status === "no_available_suppliers"
-                      ? "warning"
-                      : "info"
-                }
-              >
-                {req.status.replace(/_/g, " ")}
-              </Badge>
-            ),
+            render: (req) => {
+              const meta = getRequestStatusMeta(req.status);
+              return <Badge tone={meta.tone}>{meta.label}</Badge>;
+            },
           },
         ]}
       />

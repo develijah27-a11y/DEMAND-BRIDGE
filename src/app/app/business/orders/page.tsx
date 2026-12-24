@@ -4,6 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { buttonVariants } from "@/components/ui/Button";
+import { formatStatusLabel, getOrderStatusMeta } from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 
 export default async function MerchantOrdersPage() {
@@ -19,18 +22,18 @@ export default async function MerchantOrdersPage() {
 
   if (!biz) {
     return (
-      <EmptyState
-        title="Register your business first"
-        description="Complete your business profile before managing confirmed orders."
-        action={
-          <Link
-            href="/app/business/profile"
-            className="rounded-lg bg-[#DC2626] px-4 py-2 text-sm font-medium text-white hover:bg-[#B91C1C]"
-          >
-            Business Profile
-          </Link>
-        }
-      />
+      <div className="mx-auto max-w-4xl space-y-6">
+        <PageHeader title="Confirmed Orders" />
+        <EmptyState
+          title="Register your business first"
+          description="Complete your business profile before managing confirmed orders."
+          action={
+            <Link href="/app/business/profile" className={buttonVariants({ variant: "primary" })}>
+              Business Profile
+            </Link>
+          }
+        />
+      </div>
     );
   }
 
@@ -56,23 +59,23 @@ export default async function MerchantOrdersPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Confirmed Orders</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Accepted customer quotations awaiting pickup or delivery coordination and fulfillment.
-        </p>
-      </div>
+      <PageHeader
+        title="Confirmed Orders"
+        description="Accepted customer quotations awaiting pickup or delivery coordination and fulfillment."
+        actions={
+          <Link href="/app/business/opportunities" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            Incoming Requests
+          </Link>
+        }
+      />
 
       {list.length === 0 && (wonLeads ?? []).length === 0 ? (
         <EmptyState
           title="No confirmed orders yet"
           description="When a customer accepts one of your price quotes, the confirmed order appears here for delivery or pickup scheduling."
           action={
-            <Link
-              href="/app/business/opportunities"
-              className="rounded-lg bg-[#DC2626] px-4 py-2 text-sm font-medium text-white hover:bg-[#B91C1C]"
-            >
-              View Customer Orders
+            <Link href="/app/business/opportunities" className={buttonVariants({ variant: "primary" })}>
+              View Incoming Requests
             </Link>
           }
         />
@@ -82,23 +85,14 @@ export default async function MerchantOrdersPage() {
             const req = (
               Array.isArray(o.purchase_requests) ? o.purchase_requests[0] : o.purchase_requests
             ) as { title?: string } | null;
+            const statusMeta = getOrderStatusMeta(o.status);
             return (
               <Card key={o.id} className="transition-colors hover:border-[#DC2626]/40">
                 <CardContent className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-center">
-                  <div>
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge
-                        tone={
-                          o.status === "completed"
-                            ? "success"
-                            : o.status === "cancelled" || o.status === "disputed"
-                              ? "danger"
-                              : "info"
-                        }
-                      >
-                        {o.status.replace(/_/g, " ")}
-                      </Badge>
-                      <Badge tone="neutral">{o.fulfillment_method}</Badge>
+                      <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
+                      <Badge tone="neutral">{formatStatusLabel(o.fulfillment_method)}</Badge>
                       {!o.merchant_schedule_confirmed ? (
                         <Badge tone="warning">Confirm Schedule</Badge>
                       ) : null}
@@ -106,7 +100,7 @@ export default async function MerchantOrdersPage() {
                     <p className="mt-2 text-base font-semibold text-[var(--text-primary)]">
                       {req?.title ?? "Confirmed Order"}
                     </p>
-                    <p className="text-xs text-[var(--text-muted)]">
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                       {o.scheduled_date
                         ? `Scheduled: ${formatDate(o.scheduled_date)}`
                         : `Confirmed ${formatDate(o.created_at)}`}
@@ -118,7 +112,7 @@ export default async function MerchantOrdersPage() {
                     </p>
                     <Link
                       href={`/app/business/orders/${o.id}`}
-                      className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white hover:bg-[#B91C1C]"
+                      className={buttonVariants({ variant: "primary", size: "md" })}
                     >
                       Manage Fulfillment
                     </Link>
@@ -136,7 +130,7 @@ export default async function MerchantOrdersPage() {
             ) as { title?: string } | null;
             return (
               <Card key={l.id}>
-                <CardContent className="flex items-center justify-between p-5">
+                <CardContent className="flex items-center justify-between gap-3 p-5">
                   <div>
                     <Badge tone="success">Won</Badge>
                     <p className="mt-1 font-semibold text-[var(--text-primary)]">
@@ -145,7 +139,7 @@ export default async function MerchantOrdersPage() {
                   </div>
                   <Link
                     href={`/app/business/leads/${l.id}`}
-                    className="rounded-lg bg-[#DC2626] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B91C1C]"
+                    className={buttonVariants({ variant: "primary", size: "sm" })}
                   >
                     View Lead
                   </Link>

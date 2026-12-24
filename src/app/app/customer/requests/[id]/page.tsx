@@ -1,10 +1,22 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Check, Eye } from "lucide-react";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
-import { Badge, type BadgeTone } from "@/components/ui/Badge";
+import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { formatDate, formatUGX } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ActionForm, ActionSubmitButton } from "@/components/ui/ActionForm";
+import { FieldLabel, Input, Textarea } from "@/components/ui/Input";
+import { buttonVariants } from "@/components/ui/Button";
+import { Alert } from "@/components/ui/Alert";
+import {
+  formatStatusLabel,
+  getQuotationStatusMeta,
+  getRequestStatusMeta,
+} from "@/lib/status";
+import { cn, formatDate, formatUGX } from "@/lib/utils";
 import {
   selectQuotationAction,
   confirmTransactionOutcomeAction,
@@ -12,20 +24,22 @@ import {
   updatePurchaseRequestAction,
 } from "@/modules/requests/actions";
 
-const STATUS_LABELS: Record<string, { label: string; tone: BadgeTone }> = {
-  draft: { label: "Awaiting submission", tone: "neutral" },
-  pending_verification: { label: "Awaiting matching", tone: "neutral" },
-  verified: { label: "Awaiting matching", tone: "info" },
-  matching: { label: "Matching in progress", tone: "info" },
-  matched: { label: "Businesses notified", tone: "success" },
-  partially_fulfilled: { label: "Partially matched (limited coverage)", tone: "warning" },
-  no_available_suppliers: { label: "No available suppliers (in sourcing queue)", tone: "warning" },
-  offers_received: { label: "Offers received", tone: "success" },
-  selected: { label: "Supplier selected", tone: "success" },
-  fulfilled: { label: "Completed", tone: "success" },
-  cancelled: { label: "Cancelled", tone: "danger" },
-  expired: { label: "Expired", tone: "neutral" },
-};
+const LIFECYCLE_STEPS = [
+  { key: "submitted", label: "Submitted" },
+  { key: "matching", label: "Matching" },
+  { key: "offers", label: "Offers Received" },
+  { key: "selected", label: "Selected" },
+  { key: "completed", label: "Completed" },
+];
+
+function getLifecycleIndex(status: string): number {
+  if (["draft", "pending_verification", "verified"].includes(status)) return 0;
+  if (["matching", "matched", "partially_fulfilled", "no_available_suppliers"].includes(status)) return 1;
+  if (status === "offers_received") return 2;
+  if (status === "selected") return 3;
+  if (status === "fulfilled") return 4;
+  return -1;
+}
 
 export default async function CustomerRequestDetailPage({
   params,
@@ -58,73 +72,133 @@ export default async function CustomerRequestDetailPage({
   ]);
 
   const quotes = quotations ?? [];
-  const statusMeta = STATUS_LABELS[req.status] ?? {
-    label: req.status.replace(/_/g, " "),
-    tone: "neutral" as BadgeTone,
-  };
+  const statusMeta = getRequestStatusMeta(req.status);
   const canEdit = ["draft", "pending_verification", "verified", "no_available_suppliers"].includes(
     req.status
   );
+  const lifecycleIdx = getLifecycleIndex(req.status);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <Card>
-        <CardHeader className="flex flex-row items-start justify-between gap-4">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge>{req.request_type.toUpperCase()}</Badge>
-              <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
-            </div>
-            <CardTitle className="mt-2 text-xl">{req.title}</CardTitle>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Submitted {formatDate(req.created_at)} · Eligible businesses notified:{" "}
-              <strong>{leadsNotified ?? 0}</strong>
-            </p>
+      <PageHeader
+        backHref="/app/customer/requests"
+        backLabel="Back to My Requests"
+        title={req.title}
+        description={`Submitted ${formatDate(req.created_at)} · Eligible businesses notified: ${leadsNotified ?? 0}`}
+        badge={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge tone="neutral">{formatStatusLabel(req.request_type)}</Badge>
+            <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
           </div>
-          {!["selected", "fulfilled", "cancelled"].includes(req.status) ? (
-            <form
+        }
+        actions={
+          !["selected", "fulfilled", "cancelled"].includes(req.status) ? (
+            <ActionForm
               action={async () => {
                 "use server";
-                await cancelPurchaseRequestAction(req.id);
+                return cancelPurchaseRequestAction(req.id);
               }}
+              successTitle="Request cancelled"
+              confirmTitle="Cancel this request?"
+              confirmMessage="Matched businesses will no longer send new quotations for this request."
+              confirmLabel="Cancel Request"
+              confirmVariant="danger"
             >
-              <button
-                type="submit"
-                className="rounded-md border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-subtle)]"
-              >
+              <ActionSubmitButton variant="outline" size="sm">
                 Cancel Request
-              </button>
-            </form>
-          ) : null}
+              </ActionSubmitButton>
+            </ActionForm>
+          ) : undefined
+        }
+      />
+
+      {/* Lifecycle Stepper */}
+      {lifecycleIdx >= 0 ? (
+        <Card>
+          <CardContent className="p-4 sm:p-5">
+            <ol aria-label="Request lifecycle" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+              {LIFECYCLE_STEPS.map((s, idx) => {
+                const done = idx < lifecycleIdx || (idx === 4 && lifecycleIdx === 4);
+                const current = idx === lifecycleIdx && !done;
+                return (
+                  <li key={s.key} className="flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
+                        done
+                          ? "bg-emerald-600 text-white"
+                          : current
+                            ? "bg-[#DC2626] text-white dark:bg-[#EF4444]"
+                            : "border border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)]"
+                      )}
+                    >
+                      {done ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : idx + 1}
+                    </span>
+                    <span
+                      className={cn(
+                        "text-xs font-medium",
+                        done || current ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"
+                      )}
+                    >
+                      {s.label}
+                    </span>
+                  </li>
+                );
+              })}
+            </ol>
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Request Specifications</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <p className="text-sm text-[var(--text-secondary)]">{req.description}</p>
-          <div className="flex flex-wrap gap-4 text-xs text-[var(--text-muted)]">
-            <span>Max Budget: {formatUGX(req.budget_max_ugx)}</span>
-            {req.quantity ? (
-              <span>
-                Quantity: {req.quantity} {req.quantity_unit}
-              </span>
-            ) : null}
-            {req.deadline_date ? <span>Needed by: {formatDate(req.deadline_date)}</span> : null}
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{req.description}</p>
+          <div className="grid gap-3 rounded-lg bg-[var(--bg-subtle)]/60 p-4 text-xs sm:grid-cols-3">
+            <div>
+              <span className="text-[var(--text-muted)]">Max Budget</span>
+              <p className="mt-0.5 font-semibold tabular-nums text-[var(--text-primary)]">
+                {formatUGX(req.budget_max_ugx)}
+              </p>
+            </div>
+            <div>
+              <span className="text-[var(--text-muted)]">Quantity</span>
+              <p className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                {req.quantity ? `${req.quantity} ${req.quantity_unit ?? "units"}` : "Not specified"}
+              </p>
+            </div>
+            <div>
+              <span className="text-[var(--text-muted)]">Needed By</span>
+              <p className="mt-0.5 font-semibold text-[var(--text-primary)]">
+                {req.deadline_date ? formatDate(req.deadline_date) : "Flexible"}
+              </p>
+            </div>
           </div>
 
           {req.status === "no_available_suppliers" ? (
-            <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+            <Alert variant="info" title="Placed in Active Sourcing Queue">
               No verified businesses currently match this exact category and district. Our team has
-              been notified and placed your request into the active sourcing queue.
-            </div>
+              been notified and is actively sourcing suppliers for your request.
+            </Alert>
+          ) : null}
+
+          {req.status === "cancelled" ? (
+            <Alert variant="error" title="Request Cancelled">
+              This request is closed and no longer accepting merchant quotations.
+            </Alert>
           ) : null}
 
           {canEdit ? (
-            <details className="rounded-md border border-[var(--border-subtle)] p-3 text-xs">
-              <summary className="cursor-pointer font-medium text-[var(--text-primary)]">
+            <details className="rounded-lg border border-[var(--border-subtle)] p-4 text-xs">
+              <summary className="cursor-pointer font-semibold text-[var(--text-primary)]">
                 Edit Request Details
               </summary>
-              <form
+              <ActionForm
                 action={async (formData: FormData) => {
                   "use server";
-                  await updatePurchaseRequestAction({
+                  return updatePurchaseRequestAction({
                     requestId: req.id,
                     title: String(formData.get("title") || req.title),
                     description: String(formData.get("description") || req.description),
@@ -133,34 +207,32 @@ export default async function CustomerRequestDetailPage({
                       : null,
                   });
                 }}
-                className="mt-3 space-y-2.5"
+                successTitle="Request updated"
+                successDescription="Your changes have been saved."
+                className="mt-4 space-y-3"
               >
-                <input
-                  name="title"
-                  defaultValue={req.title}
-                  required
-                  className="h-9 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs"
-                />
-                <textarea
-                  name="description"
-                  defaultValue={req.description}
-                  required
-                  className="min-h-20 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2.5 text-xs"
-                />
-                <input
-                  name="budget_max_ugx"
-                  type="number"
-                  defaultValue={req.budget_max_ugx ?? ""}
-                  placeholder="Max budget (UGX)"
-                  className="h-9 w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs sm:w-56"
-                />
-                <button
-                  type="submit"
-                  className="ml-0 rounded bg-[#DC2626] px-3 py-1.5 text-xs font-medium text-white sm:ml-2 dark:bg-[#EF4444]"
-                >
-                  Save Changes
-                </button>
-              </form>
+                <div>
+                  <FieldLabel htmlFor="edit-title" required>Title</FieldLabel>
+                  <Input id="edit-title" name="title" defaultValue={req.title} required />
+                </div>
+                <div>
+                  <FieldLabel htmlFor="edit-desc" required>Description</FieldLabel>
+                  <Textarea id="edit-desc" name="description" defaultValue={req.description} required />
+                </div>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                  <div className="sm:w-60">
+                    <FieldLabel htmlFor="edit-budget">Max Budget (UGX)</FieldLabel>
+                    <Input
+                      id="edit-budget"
+                      name="budget_max_ugx"
+                      type="number"
+                      defaultValue={req.budget_max_ugx ?? ""}
+                      placeholder="Max budget (UGX)"
+                    />
+                  </div>
+                  <ActionSubmitButton size="md">Save Changes</ActionSubmitButton>
+                </div>
+              </ActionForm>
             </details>
           ) : null}
         </CardContent>
@@ -174,47 +246,52 @@ export default async function CustomerRequestDetailPage({
               <h2 className="text-sm font-semibold text-[var(--text-primary)]">
                 Did you complete the purchase with your selected business?
               </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                 Confirming the outcome helps us maintain merchant reliability scores.
               </p>
             </div>
-            <div className="flex gap-2">
-              <form
+            <div className="flex flex-wrap gap-2">
+              <ActionForm
                 action={async () => {
                   "use server";
-                  await confirmTransactionOutcomeAction(req.id, true);
+                  return confirmTransactionOutcomeAction(req.id, true);
                 }}
+                successTitle="Purchase confirmed complete"
               >
-                <button
-                  type="submit"
-                  className="rounded-md bg-[#DC2626] px-3 py-1.5 text-xs font-medium text-white dark:bg-[#EF4444]"
-                >
-                  Confirm Purchase Completed
-                </button>
-              </form>
-              <form
+                <ActionSubmitButton size="sm">Confirm Purchase Completed</ActionSubmitButton>
+              </ActionForm>
+              <ActionForm
                 action={async () => {
                   "use server";
-                  await confirmTransactionOutcomeAction(req.id, false);
+                  return confirmTransactionOutcomeAction(req.id, false);
                 }}
+                successTitle="Outcome recorded"
               >
-                <button
-                  type="submit"
-                  className="rounded-md border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)]"
-                >
+                <ActionSubmitButton variant="outline" size="sm">
                   Not Completed
-                </button>
-              </form>
+                </ActionSubmitButton>
+              </ActionForm>
             </div>
           </CardContent>
         </Card>
       ) : null}
 
       {/* Quotations Comparison */}
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-[var(--text-primary)]">
-          Quotations Received ({quotes.length})
-        </h2>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+            Quotations Received ({quotes.length})
+          </h2>
+          {quotes.length > 0 ? (
+            <Link
+              href="/app/customer/offers"
+              className="text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]"
+            >
+              Open full quotations list →
+            </Link>
+          ) : null}
+        </div>
+
         {quotes.length === 0 ? (
           <EmptyState
             title="Waiting for merchant quotations"
@@ -227,16 +304,16 @@ export default async function CustomerRequestDetailPage({
                 <CardHeader>
                   <CardTitle>Compare Offers Side by Side</CardTitle>
                 </CardHeader>
-                <CardContent className="overflow-x-auto p-0">
-                  <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)] text-[var(--text-muted)]">
+                <div className="db-table-wrapper">
+                  <table className="db-responsive-table w-full text-left text-xs">
+                    <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-subtle)]/70 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                       <tr>
-                        <th className="px-4 py-3 font-medium">Business</th>
-                        <th className="px-4 py-3 font-medium">Total Price</th>
-                        <th className="px-4 py-3 font-medium">Availability</th>
-                        <th className="px-4 py-3 font-medium">Delivery</th>
-                        <th className="px-4 py-3 font-medium">Warranty</th>
-                        <th className="px-4 py-3 font-medium">Valid Until</th>
+                        <th className="px-4 py-3">Business</th>
+                        <th className="px-4 py-3">Total Price</th>
+                        <th className="px-4 py-3">Availability</th>
+                        <th className="px-4 py-3">Delivery</th>
+                        <th className="px-4 py-3">Warranty</th>
+                        <th className="px-4 py-3">Valid Until</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -247,22 +324,22 @@ export default async function CustomerRequestDetailPage({
                             key={`cmp-${q.id}`}
                             className={q.status === "selected" ? "bg-[#DC2626]/5 dark:bg-[#EF4444]/10" : ""}
                           >
-                            <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
+                            <td data-label="Business" className="px-4 py-3 font-medium text-[var(--text-primary)]">
                               {(biz as { name?: string } | null)?.name ?? "Merchant"}
                             </td>
-                            <td className="px-4 py-3 font-semibold tabular-nums text-[var(--text-primary)]">
+                            <td data-label="Total Price" className="px-4 py-3 font-semibold tabular-nums text-[var(--text-primary)]">
                               {formatUGX(q.total_ugx)}
                             </td>
-                            <td className="px-4 py-3 text-[var(--text-secondary)]">
+                            <td data-label="Availability" className="px-4 py-3 text-[var(--text-secondary)]">
                               {q.availability_summary}
                             </td>
-                            <td className="px-4 py-3 text-[var(--text-secondary)]">
+                            <td data-label="Delivery" className="px-4 py-3 text-[var(--text-secondary)]">
                               {q.delivery_timeline}
                             </td>
-                            <td className="px-4 py-3 text-[var(--text-secondary)]">
+                            <td data-label="Warranty" className="px-4 py-3 text-[var(--text-secondary)]">
                               {q.warranty_terms || "—"}
                             </td>
-                            <td className="px-4 py-3 text-[var(--text-muted)]">
+                            <td data-label="Valid Until" className="px-4 py-3 text-[var(--text-muted)]">
                               {formatDate(q.valid_until)}
                             </td>
                           </tr>
@@ -270,7 +347,7 @@ export default async function CustomerRequestDetailPage({
                       })}
                     </tbody>
                   </table>
-                </CardContent>
+                </div>
               </Card>
             ) : null}
 
@@ -278,6 +355,7 @@ export default async function CustomerRequestDetailPage({
               {quotes.map((q) => {
                 const biz = Array.isArray(q.businesses) ? q.businesses[0] : q.businesses;
                 const bizObj = biz as { name?: string; verification_status?: string } | null;
+                const qMeta = getQuotationStatusMeta(q.status);
                 const items =
                   (q.quotation_items as Array<{
                     id: string;
@@ -290,9 +368,9 @@ export default async function CustomerRequestDetailPage({
 
                 return (
                   <Card key={q.id} className={q.status === "selected" ? "border-[#DC2626]" : ""}>
-                    <CardHeader className="flex flex-row items-start justify-between">
-                      <div>
-                        <div className="flex items-center gap-2">
+                    <CardHeader className="flex flex-row items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
                           <p className="text-xs font-medium text-[var(--text-muted)]">
                             {bizObj?.name ?? "Merchant"}
                           </p>
@@ -300,37 +378,37 @@ export default async function CustomerRequestDetailPage({
                             <Badge tone="success">Verified</Badge>
                           ) : null}
                         </div>
-                        <CardTitle className="mt-0.5">{q.title}</CardTitle>
+                        <CardTitle className="mt-1">{q.title}</CardTitle>
                       </div>
-                      <Badge tone={q.status === "selected" ? "success" : "neutral"}>{q.status}</Badge>
+                      <Badge tone={qMeta.tone}>{qMeta.label}</Badge>
                     </CardHeader>
                     <CardContent className="space-y-3">
-                      <p className="text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+                      <p className="text-2xl font-bold tabular-nums text-[var(--text-primary)]">
                         {formatUGX(q.total_ugx)}
                       </p>
                       <p className="text-sm text-[var(--text-secondary)]">{q.description}</p>
 
                       {items.length > 0 ? (
-                        <div className="rounded border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-2.5 text-xs">
-                          <p className="mb-1 font-semibold text-[var(--text-primary)]">Itemized Breakdown</p>
+                        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-3 text-xs">
+                          <p className="mb-1.5 font-semibold text-[var(--text-primary)]">Itemized Breakdown</p>
                           {items.map((it) => (
-                            <div key={it.id} className="flex justify-between py-0.5">
-                              <span>
+                            <div key={it.id} className="flex justify-between gap-2 py-0.5">
+                              <span className="text-[var(--text-secondary)]">
                                 {it.item_name} ({it.quantity} {it.unit ?? "unit"})
                               </span>
-                              <span className="tabular-nums font-medium">
+                              <span className="shrink-0 tabular-nums font-medium text-[var(--text-primary)]">
                                 {formatUGX(it.total_price_ugx)}
                               </span>
                             </div>
                           ))}
                           {q.delivery_fee_ugx > 0 ? (
-                            <div className="flex justify-between py-0.5 text-[var(--text-muted)]">
+                            <div className="flex justify-between gap-2 py-0.5 text-[var(--text-muted)]">
                               <span>Delivery Fee</span>
                               <span className="tabular-nums">{formatUGX(q.delivery_fee_ugx)}</span>
                             </div>
                           ) : null}
                           {q.labour_fee_ugx > 0 ? (
-                            <div className="flex justify-between py-0.5 text-[var(--text-muted)]">
+                            <div className="flex justify-between gap-2 py-0.5 text-[var(--text-muted)]">
                               <span>Labour / Installation</span>
                               <span className="tabular-nums">{formatUGX(q.labour_fee_ugx)}</span>
                             </div>
@@ -345,21 +423,34 @@ export default async function CustomerRequestDetailPage({
                         <p>Valid until: {formatDate(q.valid_until)}</p>
                       </div>
 
-                      {q.status !== "selected" && req.status !== "selected" && req.status !== "fulfilled" ? (
-                        <form
-                          action={async () => {
-                            "use server";
-                            await selectQuotationAction(q.id);
-                          }}
+                      <div className="flex flex-wrap gap-2 pt-2">
+                        <Link
+                          href={`/app/customer/offers/${q.id}`}
+                          className={buttonVariants({ variant: "outline", size: "sm", className: "flex-1" })}
                         >
-                          <button
-                            type="submit"
-                            className="mt-2 w-full rounded-md bg-[#DC2626] py-2 text-xs font-medium text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          View Offer &amp; Photos
+                        </Link>
+                        {q.status !== "selected" && req.status !== "selected" && req.status !== "fulfilled" ? (
+                          <ActionForm
+                            action={async () => {
+                              "use server";
+                              return selectQuotationAction(q.id);
+                            }}
+                            successTitle="Business selected"
+                            successDescription="You can now schedule fulfillment and pay securely."
+                            confirmTitle="Select this business?"
+                            confirmMessage={`Confirm selecting ${bizObj?.name ?? "this seller"} at ${formatUGX(q.total_ugx)}.`}
+                            confirmLabel="Select Business"
+                            confirmVariant="primary"
+                            className="flex-1"
                           >
-                            Select This Business
-                          </button>
-                        </form>
-                      ) : null}
+                            <ActionSubmitButton size="sm" className="w-full">
+                              Select This Business
+                            </ActionSubmitButton>
+                          </ActionForm>
+                        ) : null}
+                      </div>
                     </CardContent>
                   </Card>
                 );

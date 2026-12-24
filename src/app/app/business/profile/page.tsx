@@ -1,6 +1,7 @@
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { getActiveLocations } from "@/modules/locations/queries";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { BusinessProfileForm } from "./BusinessProfileForm";
 import type { Business } from "@/types/database";
 
@@ -20,7 +21,10 @@ export default async function MerchantProfilePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Business Profile</h1>
+      <PageHeader
+        title="Business Profile"
+        description="Keep your contact details, headquarters district, and business description accurate for buyers."
+      />
       <BusinessProfileForm business={business} locations={locations} />
     </div>
   );

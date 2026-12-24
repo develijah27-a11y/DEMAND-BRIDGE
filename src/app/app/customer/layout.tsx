@@ -23,16 +23,16 @@ export default async function CustomerLayout({
   }
 
   const navItems: NavItem[] = [
-    { href: "/app/customer", label: "Overview", icon: "dashboard", mobilePrimary: true },
-    { href: "/app/customer/requests", label: "My Requests", shortLabel: "Requests", icon: "requests", mobilePrimary: true },
-    { href: "/app/customer/offers", label: "Quotations", shortLabel: "Quotes", icon: "quotes", mobilePrimary: true },
-    { href: "/app/customer/orders", label: "My Orders", shortLabel: "Orders", icon: "orders", mobilePrimary: true },
-    { href: "/app/customer/messages", label: "Messages", icon: "messages" },
-    { href: "/app/customer/wallet", label: "My Wallet", icon: "wallet" },
-    { href: "/app/customer/favourites", label: "Saved Businesses", shortLabel: "Saved", icon: "saved" },
-    { href: "/app/customer/notifications", label: "Notifications", shortLabel: "Alerts", icon: "bell", badgeCount: unreadCount },
-    { href: "/app/customer/profile", label: "Profile", icon: "user" },
-    { href: "/app/customer/settings", label: "Account Settings", icon: "settings" },
+    { href: "/app/customer", label: "Overview", icon: "dashboard", group: "Marketplace" },
+    { href: "/app/customer/requests", label: "My Requests", shortLabel: "Requests", icon: "requests", group: "Marketplace" },
+    { href: "/app/customer/offers", label: "Quotations", shortLabel: "Quotes", icon: "quotes", group: "Marketplace" },
+    { href: "/app/customer/orders", label: "My Orders", shortLabel: "Orders", icon: "orders", group: "Marketplace" },
+    { href: "/app/customer/messages", label: "Messages", icon: "messages", group: "Marketplace" },
+    { href: "/app/customer/wallet", label: "My Wallet", icon: "wallet", group: "Account" },
+    { href: "/app/customer/favourites", label: "Saved Businesses", shortLabel: "Saved", icon: "saved", group: "Account" },
+    { href: "/app/customer/notifications", label: "Notifications", shortLabel: "Alerts", icon: "bell", group: "Account", badgeCount: unreadCount },
+    { href: "/app/customer/profile", label: "Profile", icon: "user", group: "Account" },
+    { href: "/app/customer/settings", label: "Account Settings", icon: "settings", group: "Account" },
   ];
 
   return (
@@ -40,7 +40,7 @@ export default async function CustomerLayout({
       portalLabel="Customer"
       userEmail={auth?.email}
       navItems={navItems}
-      primaryAction={{ href: "/app/customer/requests/new", label: "Create Request" }}
+      primaryAction={{ href: "/app/customer/requests/new", label: "New Request" }}
     >
       {children}
     </AppShell>

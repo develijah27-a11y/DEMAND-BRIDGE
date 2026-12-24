@@ -3,6 +3,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { ensureCustomerWallet } from "@/modules/wallets/actions";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { getPaymentStatusMeta } from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 import { TopupForm } from "./TopupForm";
 
@@ -34,12 +36,10 @@ export default async function CustomerWalletPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)]">My Wallet</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Top up your DemandBridge Wallet to pay for offers safely with Escrow protection.
-        </p>
-      </div>
+      <PageHeader
+        title="My Wallet"
+        description="Top up your DemandBridge Wallet to pay for offers safely with Escrow protection."
+      />
 
       <Card className="border border-[#27272A] bg-[#111827] text-white">
         <CardContent className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
@@ -95,8 +95,8 @@ export default async function CustomerWalletPage() {
                       {t.amount_ugx >= 0 ? "+" : ""}
                       {formatUGX(t.amount_ugx)}
                     </p>
-                    <Badge tone={t.status === "completed" ? "success" : t.status === "pending" ? "warning" : "danger"}>
-                      {t.status}
+                    <Badge tone={getPaymentStatusMeta(t.status).tone}>
+                      {getPaymentStatusMeta(t.status).label}
                     </Badge>
                   </div>
                 </div>

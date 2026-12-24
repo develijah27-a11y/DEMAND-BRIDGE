@@ -1,9 +1,12 @@
 import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { Card, CardContent } from "@/components/ui/Card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { buttonVariants } from "@/components/ui/Button";
+import { getQuotationStatusMeta } from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 
 export default async function MerchantQuotationsPage() {
@@ -37,47 +40,51 @@ export default async function MerchantQuotationsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Price Quotes</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Send itemized price quotes to customers after you accept their order. Once sent, customers compare your offer and pick a winner.
-        </p>
-      </div>
+      <PageHeader
+        title="Price Quotes"
+        description="Send itemized price quotes after accepting a request. Once sent, customers compare your offer and choose a seller."
+        actions={
+          <Link href="/app/business/opportunities" className={buttonVariants({ variant: "outline", size: "sm" })}>
+            Incoming Requests
+          </Link>
+        }
+      />
 
       {readyLeads.length > 0 ? (
-        <Card>
-          <CardContent className="space-y-3 p-5">
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-              Accepted Orders Ready for Your Price Quote
-            </h2>
-            <div className="space-y-2.5">
-              {readyLeads.map((lead) => {
-                const req = (Array.isArray(lead.purchase_requests)
-                  ? lead.purchase_requests[0]
-                  : lead.purchase_requests) as { title?: string; budget_max_ugx?: number | null } | null;
-                return (
-                  <div
-                    key={lead.id}
-                    className="flex flex-col justify-between gap-3 rounded-lg border border-[var(--border-subtle)] p-3.5 sm:flex-row sm:items-center"
-                  >
-                    <div>
-                      <p className="text-sm font-medium text-[var(--text-primary)]">
-                        {req?.title ?? "Accepted Customer Order"}
-                      </p>
-                      <p className="text-xs text-[var(--text-muted)]">
-                        Customer budget: {formatUGX(req?.budget_max_ugx)}
-                      </p>
-                    </div>
-                    <Link
-                      href={`/app/business/quotations/new?leadId=${lead.id}`}
-                      className="inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
-                    >
-                      Send Price Quote
-                    </Link>
+        <Card className="border-[#DC2626]/35">
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <CardTitle className="text-base">
+              Accepted Requests Ready for Your Price Quote
+            </CardTitle>
+            <Badge tone="gold">{readyLeads.length} pending</Badge>
+          </CardHeader>
+          <CardContent className="space-y-2.5">
+            {readyLeads.map((lead) => {
+              const req = (Array.isArray(lead.purchase_requests)
+                ? lead.purchase_requests[0]
+                : lead.purchase_requests) as { title?: string; budget_max_ugx?: number | null } | null;
+              return (
+                <div
+                  key={lead.id}
+                  className="flex flex-col justify-between gap-3 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-page)] p-3.5 sm:flex-row sm:items-center"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-[var(--text-primary)]">
+                      {req?.title ?? "Accepted Customer Request"}
+                    </p>
+                    <p className="text-xs text-[var(--text-muted)] tabular-nums">
+                      Customer budget: {formatUGX(req?.budget_max_ugx)}
+                    </p>
                   </div>
-                );
-              })}
-            </div>
+                  <Link
+                    href={`/app/business/quotations/new?leadId=${lead.id}`}
+                    className={buttonVariants({ variant: "primary", size: "md" })}
+                  >
+                    Send Price Quote
+                  </Link>
+                </div>
+              );
+            })}
           </CardContent>
         </Card>
       ) : null}
@@ -85,38 +92,38 @@ export default async function MerchantQuotationsPage() {
       {list.length === 0 ? (
         <EmptyState
           title="No price quotes sent yet"
-          description="To send a quote: open Customer Orders, accept a matching order, then click Send Price Quote."
+          description="To send a quote: open Incoming Requests, accept a matching request, then click Send Price Quote."
           action={
-            <Link
-              href="/app/business/opportunities"
-              className="inline-flex h-10 items-center justify-center rounded-lg bg-[#DC2626] px-4 text-sm font-medium text-white hover:bg-[#B91C1C]"
-            >
-              View Customer Orders
+            <Link href="/app/business/opportunities" className={buttonVariants({ variant: "primary" })}>
+              View Incoming Requests
             </Link>
           }
         />
       ) : (
         <div className="space-y-3">
-          {list.map((q) => (
-            <Card key={q.id}>
-              <CardContent className="flex items-center justify-between gap-4 p-4">
-                <div>
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">{q.title}</p>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Valid until {formatDate(q.valid_until)} · Delivery: {q.delivery_timeline}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-sm font-semibold tabular-nums text-[var(--text-primary)]">
-                    {formatUGX(q.total_ugx)}
-                  </p>
-                  <Badge tone={q.status === "selected" ? "success" : "neutral"} className="mt-1">
-                    {q.status === "selected" ? "Customer Selected" : q.status}
-                  </Badge>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+          {list.map((q) => {
+            const meta = getQuotationStatusMeta(q.status);
+            return (
+              <Card key={q.id}>
+                <CardContent className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">{q.title}</p>
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                      Valid until {formatDate(q.valid_until)} · Delivery: {q.delivery_timeline}
+                    </p>
+                  </div>
+                  <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end sm:gap-1">
+                    <p className="text-base font-bold tabular-nums text-[var(--text-primary)]">
+                      {formatUGX(q.total_ugx)}
+                    </p>
+                    <Badge tone={meta.tone}>
+                      {q.status === "selected" ? "Customer Selected" : meta.label}
+                    </Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>

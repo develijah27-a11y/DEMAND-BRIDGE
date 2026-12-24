@@ -5,6 +5,9 @@ import { ensureMerchantWallet, getPlatformCommissionRate } from "@/modules/walle
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatCard } from "@/components/ui/StatCard";
+import { formatStatusLabel, getPaymentStatusMeta } from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 import { PayoutForm } from "./PayoutForm";
 
@@ -55,48 +58,30 @@ export default async function MerchantWalletPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Business Wallet</h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Receive customer order payments safely. After delivery is confirmed, DemandBridge deducts a{" "}
-          <strong>{Math.round(feeRate * 100)}%</strong> platform fee and credits{" "}
-          <strong>{Math.round((1 - feeRate) * 100)}%</strong> to your Available Balance.
-        </p>
-      </div>
+      <PageHeader
+        title="Business Wallet"
+        description={`Receive customer order payments safely. After delivery is confirmed, DemandBridge deducts a ${Math.round(feeRate * 100)}% platform fee and credits ${Math.round((1 - feeRate) * 100)}% to your Available Balance.`}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Card className="border-t-2 border-t-emerald-500">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-[var(--text-muted)]">Available to Withdraw</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-              {formatUGX(wallet.available_balance_ugx)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="border-t-2 border-t-[#F59E0B]">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-[var(--text-muted)]">Held in Escrow</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
-              {formatUGX(wallet.escrow_balance_ugx)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="border-t-2 border-t-[#DC2626]">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-[var(--text-muted)]">Total Sales Earned</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
-              {formatUGX(wallet.total_earned_ugx)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="border-t-2 border-t-indigo-500">
-          <CardContent className="p-4">
-            <p className="text-xs font-medium text-[var(--text-muted)]">Platform Fees Deducted</p>
-            <p className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
-              {formatUGX(wallet.total_fees_paid_ugx)}
-            </p>
-          </CardContent>
-        </Card>
+        <StatCard
+          label="Available to Withdraw"
+          value={formatUGX(wallet.available_balance_ugx)}
+          tone="brand"
+        />
+        <StatCard
+          label="Held in Escrow"
+          value={formatUGX(wallet.escrow_balance_ugx)}
+          tone={wallet.escrow_balance_ugx > 0 ? "attention" : "default"}
+        />
+        <StatCard
+          label="Total Sales Earned"
+          value={formatUGX(wallet.total_earned_ugx)}
+        />
+        <StatCard
+          label="Platform Fees Deducted"
+          value={formatUGX(wallet.total_fees_paid_ugx)}
+        />
       </div>
 
       <Card>
@@ -121,15 +106,15 @@ export default async function MerchantWalletPage() {
               >
                 <div>
                   <p className="font-medium text-[var(--text-primary)]">
-                    {formatUGX(p.amount_ugx)} → {p.payout_method.replace(/_/g, " ")} ({p.account_number})
+                    {formatUGX(p.amount_ugx)} → {formatStatusLabel(p.payout_method)} ({p.account_number})
                   </p>
                   <p className="text-xs text-[var(--text-muted)]">
                     {p.account_name} · {formatDate(p.created_at)}
                     {p.provider_reference ? ` · Ref: ${p.provider_reference}` : ""}
                   </p>
                 </div>
-                <Badge tone={p.status === "paid" ? "success" : p.status === "rejected" ? "danger" : "warning"}>
-                  {p.status}
+                <Badge tone={getPaymentStatusMeta(p.status).tone}>
+                  {getPaymentStatusMeta(p.status).label}
                 </Badge>
               </div>
             ))}
@@ -166,7 +151,9 @@ export default async function MerchantWalletPage() {
                       {t.amount_ugx >= 0 ? "+" : ""}
                       {formatUGX(t.amount_ugx)}
                     </p>
-                    <Badge tone={t.status === "completed" ? "success" : "warning"}>{t.status}</Badge>
+                    <Badge tone={getPaymentStatusMeta(t.status).tone}>
+                      {getPaymentStatusMeta(t.status).label}
+                    </Badge>
                   </div>
                 </div>
               ))}

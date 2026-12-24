@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CheckCircle2, MessageSquare, ShieldCheck } from "lucide-react";
+import { CheckCircle2, MessageSquare, ShieldCheck } from "lucide-react";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseQuotationNotes, QUOTATION_PHOTO_LABELS } from "@/lib/quotation-photos";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { getQuotationStatusMeta } from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 import { ConfirmPurchaseButton } from "./ConfirmPurchaseButton";
 import { ReviewSellerCard } from "./ReviewSellerCard";
@@ -122,28 +124,24 @@ export default async function CustomerOfferDetailPage({
   const isRejected = quote.status === "rejected";
   const isConfirmedSale = outcome?.status === "confirmed_sale";
 
+  const qMeta = getQuotationStatusMeta(quote.status);
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link
-            href="/app/customer/offers"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Offers Received
-          </Link>
-          <h1 className="mt-1 text-2xl font-semibold text-[var(--text-primary)]">{quote.title}</h1>
-          <p className="text-sm text-[var(--text-secondary)]">
-            For request: <span className="font-medium text-[var(--text-primary)]">{req?.title ?? "Your Request"}</span>
-          </p>
-        </div>
-        <Badge tone={isConfirmed ? "success" : isRejected ? "neutral" : "gold"}>
-          {isConfirmed ? "Purchase Confirmed" : isRejected ? "Not Selected" : "Offer Open"}
-        </Badge>
-      </div>
+      <PageHeader
+        backHref="/app/customer/offers"
+        backLabel="Back to Quotations Received"
+        title={quote.title}
+        description={`For request: ${req?.title ?? "Your Request"}`}
+        badge={
+          <Badge tone={qMeta.tone}>
+            {isConfirmed ? "Purchase Confirmed" : qMeta.label}
+          </Badge>
+        }
+      />
 
       {/* Price Summary Banner */}
-      <Card className="border-[#DC2626]/30 border border-[#27272A] bg-[#111827] text-white">
+      <Card className="border border-[#27272A] bg-[#111827] text-white">
         <CardContent className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
           <div>
             <div className="flex items-center gap-2">

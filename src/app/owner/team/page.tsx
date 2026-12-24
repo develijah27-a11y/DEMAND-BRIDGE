@@ -1,7 +1,10 @@
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { DataTable } from "@/components/ui/DataTable";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { formatStatusLabel } from "@/lib/status";
+import { formatDate } from "@/lib/utils";
 
 export default async function OwnerTeamPage() {
   await requireRole(["owner"]);
@@ -12,24 +15,57 @@ export default async function OwnerTeamPage() {
     .in("role", ["admin", "owner"])
     .order("created_at", { ascending: true });
 
+  const list = admins ?? [];
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
-        Admin &amp; Owner Permissions
-      </h1>
-      <div className="space-y-2">
-        {(admins ?? []).map((u) => (
-          <Card key={u.id}>
-            <CardContent className="flex items-center justify-between p-4">
+    <div className="mx-auto max-w-5xl space-y-6">
+      <PageHeader
+        title="Admin Team & Permissions"
+        description="Privileged operator and owner accounts with platform governance access."
+      />
+      <DataTable
+        caption="Admin and owner accounts"
+        rows={list}
+        rowKey={(u) => u.id}
+        emptyTitle="No admin accounts found"
+        emptyDescription="Owner and administrator profiles appear here."
+        columns={[
+          {
+            key: "member",
+            header: "Team Member",
+            render: (u) => (
               <div>
-                <p className="text-sm font-semibold">{u.full_name || u.email}</p>
+                <p className="font-semibold text-[var(--text-primary)]">{u.full_name || u.email}</p>
                 <p className="text-xs text-[var(--text-muted)]">{u.email}</p>
               </div>
-              <Badge tone={u.role === "owner" ? "gold" : "info"}>{u.role}</Badge>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+            ),
+          },
+          {
+            key: "status",
+            header: "Status",
+            render: (u) => (
+              <Badge tone={u.is_active ? "success" : "danger"}>
+                {u.is_active ? "Active" : "Deactivated"}
+              </Badge>
+            ),
+          },
+          {
+            key: "joined",
+            header: "Added",
+            render: (u) => <span className="text-xs text-[var(--text-muted)]">{formatDate(u.created_at)}</span>,
+          },
+          {
+            key: "role",
+            header: "Role",
+            align: "right",
+            render: (u) => (
+              <Badge tone={u.role === "owner" ? "gold" : "info"}>
+                {formatStatusLabel(u.role)}
+              </Badge>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }

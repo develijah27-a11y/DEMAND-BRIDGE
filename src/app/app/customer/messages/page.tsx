@@ -1,8 +1,9 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDate } from "@/lib/utils";
 
 export default async function CustomerMessagesPage() {
@@ -19,7 +20,10 @@ export default async function CustomerMessagesPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Messages</h1>
+      <PageHeader
+        title="Messages"
+        description="Coordinate directly with verified sellers after selecting an offer."
+      />
       {list.length === 0 ? (
         <EmptyState
           title="No conversations yet"
@@ -33,16 +37,16 @@ export default async function CustomerMessagesPage() {
             return (
               <Link key={c.id} href={`/app/customer/messages/${c.id}`} className="block">
                 <Card className="transition-colors hover:border-[#DC2626]/40">
-                  <CardContent className="flex items-center justify-between p-4">
-                    <div>
+                  <CardContent className="flex flex-col justify-between gap-2 p-4 sm:flex-row sm:items-center">
+                    <div className="min-w-0">
                       <p className="text-sm font-semibold text-[var(--text-primary)]">
                         {(biz as { name?: string } | null)?.name ?? "Merchant"}
                       </p>
-                      <p className="text-xs text-[var(--text-secondary)]">
+                      <p className="truncate text-xs text-[var(--text-secondary)]">
                         Request: {(req as { title?: string } | null)?.title ?? "—"}
                       </p>
                     </div>
-                    <span className="text-xs text-[#DC2626] dark:text-[#F87171]">
+                    <span className="shrink-0 text-xs font-medium text-[#DC2626] dark:text-[#F87171]">
                       Open chat · {formatDate(c.last_message_at)}
                     </span>
                   </CardContent>

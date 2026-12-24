@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MessageSquare, ShieldCheck } from "lucide-react";
+import { MessageSquare, ShieldCheck } from "lucide-react";
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseQuotationNotes, QUOTATION_PHOTO_LABELS } from "@/lib/quotation-photos";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { buttonVariants } from "@/components/ui/Button";
+import { getOrderStatusMeta } from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 import {
   OrderCoordinationPanel,
@@ -111,37 +114,27 @@ export default async function CustomerOrderDetailPage({
       .filter((x): x is { name: string; label: string; url: string } => Boolean(x));
   }
 
+  const orderStatusMeta = getOrderStatusMeta(order.status);
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link
-            href="/app/customer/orders"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#DC2626] hover:underline dark:text-[#EF4444]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to My Orders
-          </Link>
-          <h1 className="mt-1 text-2xl font-semibold text-[var(--text-primary)]">
-            {req?.title ?? quote?.title ?? "Confirmed Order"}
-          </h1>
-          <p className="text-xs text-[var(--text-muted)]">
-            Ordered {formatDate(order.created_at)} · Seller: {biz?.name ?? "Verified Seller"}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge tone={order.status === "completed" ? "success" : "info"}>
-            {order.status.replace(/_/g, " ")}
-          </Badge>
-          {order.conversation_id ? (
+      <PageHeader
+        backHref="/app/customer/orders"
+        backLabel="Back to My Orders"
+        title={req?.title ?? quote?.title ?? "Confirmed Order"}
+        description={`Ordered ${formatDate(order.created_at)} · Seller: ${biz?.name ?? "Verified Seller"}`}
+        badge={<Badge tone={orderStatusMeta.tone}>{orderStatusMeta.label}</Badge>}
+        actions={
+          order.conversation_id ? (
             <Link
               href={`/app/customer/messages/${order.conversation_id}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#111827] px-3.5 text-xs font-medium text-white hover:bg-[#1F2937] dark:bg-[#222631]"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
-              <MessageSquare className="h-3.5 w-3.5" /> Message Seller
+              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" /> Message Seller
             </Link>
-          ) : null}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
       {/* Deep Charcoal Order Summary */}
       <Card className="border border-[#27272A] bg-[#111827] text-white">

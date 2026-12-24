@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { FieldLabel, Input, Select, Textarea } from "@/components/ui/Input";
 import { useToast } from "@/components/ui/Toast";
+import { formatStatusLabel } from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 
 export interface OrderChangeItem {
@@ -505,7 +506,7 @@ export function OrderCoordinationPanel({
                               : "warning"
                         }
                       >
-                        {c.status}
+                        {formatStatusLabel(c.status)}
                       </Badge>
                     </div>
                     <p className="mt-1.5 text-[var(--text-secondary)]">{c.reason}</p>

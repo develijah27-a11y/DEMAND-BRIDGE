@@ -1,8 +1,10 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { buttonVariants } from "@/components/ui/Button";
 
 export default async function CustomerFavouritesPage() {
   const auth = await requireRole(["customer"]);
@@ -17,11 +19,19 @@ export default async function CustomerFavouritesPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Saved Businesses</h1>
+      <PageHeader
+        title="Saved Businesses"
+        description="Quickly access verified businesses you want to work with again."
+      />
       {list.length === 0 ? (
         <EmptyState
           title="No saved businesses"
           description="Save verified businesses you want to work with again."
+          action={
+            <Link href="/businesses" className={buttonVariants({ variant: "outline", size: "sm" })}>
+              Browse Verified Businesses
+            </Link>
+          }
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
@@ -29,7 +39,7 @@ export default async function CustomerFavouritesPage() {
             const biz = item.businesses as { name?: string; slug?: string; description?: string } | null;
             return (
               <Link key={item.id} href={`/businesses/${biz?.slug ?? ""}`}>
-                <Card className="h-full hover:border-[#DC2626]/40">
+                <Card className="h-full transition-colors hover:border-[#DC2626]/40">
                   <CardContent className="p-5">
                     <h2 className="text-sm font-semibold text-[var(--text-primary)]">{biz?.name}</h2>
                     {biz?.description ? (

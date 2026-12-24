@@ -1,6 +1,9 @@
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Card, CardContent } from "@/components/ui/Card";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatCard } from "@/components/ui/StatCard";
+import { formatStatusLabel } from "@/lib/status";
 
 export default async function AdminReportsPage() {
   await requireRole(["admin", "owner"]);
@@ -15,27 +18,30 @@ export default async function AdminReportsPage() {
     return acc;
   }, {});
 
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Conversion Reports</h1>
-      <div className="grid gap-4 sm:grid-cols-3">
-        {Object.entries(counts).length === 0 ? (
-          <Card className="sm:col-span-3">
-            <CardContent className="p-6 text-center text-sm text-[var(--text-secondary)]">
-              No platform events recorded yet.
-            </CardContent>
-          </Card>
-        ) : (
-          Object.entries(counts).map(([name, count]) => (
-            <Card key={name}>
-              <CardContent className="p-4">
-                <p className="text-xs text-[var(--text-muted)]">{name}</p>
-                <p className="mt-1 text-2xl font-semibold tabular-nums">{count}</p>
-              </CardContent>
-            </Card>
-          ))
-        )}
-      </div>
+      <PageHeader
+        title="Conversion Reports"
+        description="Event counts recorded across customer requests, matching, quotations, and payments."
+      />
+      {entries.length === 0 ? (
+        <EmptyState
+          title="No platform events recorded yet"
+          description="Operational event totals populate automatically as marketplace activity occurs."
+        />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {entries.map(([name, count]) => (
+            <StatCard
+              key={name}
+              label={formatStatusLabel(name)}
+              value={count}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

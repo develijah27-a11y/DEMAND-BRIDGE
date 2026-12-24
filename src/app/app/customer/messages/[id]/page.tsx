@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { ConversationThread, type ThreadMessage } from "@/components/domain/ConversationThread";
 
 export default async function CustomerConversationDetailPage({
@@ -31,16 +31,21 @@ export default async function CustomerConversationDetailPage({
 
   const biz = Array.isArray(conv.businesses) ? conv.businesses[0] : conv.businesses;
   const req = Array.isArray(conv.purchase_requests) ? conv.purchase_requests[0] : conv.purchase_requests;
+  const bizName = (biz as { name?: string } | null)?.name ?? "Merchant";
+  const reqTitle = (req as { title?: string } | null)?.title ?? "—";
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <Link href="/app/customer/messages" className="text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]">
-        ← Back to Messages
-      </Link>
+    <div className="mx-auto max-w-3xl space-y-5">
+      <PageHeader
+        backHref="/app/customer/messages"
+        backLabel="Back to Messages"
+        title={bizName}
+        description={`Request: ${reqTitle}`}
+      />
       <ConversationThread
         conversationId={conv.id}
-        title={(biz as { name?: string } | null)?.name ?? "Merchant"}
-        subtitle={`Request: ${(req as { title?: string } | null)?.title ?? "—"}`}
+        title={bizName}
+        subtitle={`Request: ${reqTitle}`}
         currentUserId={auth.userId}
         messages={(messages as ThreadMessage[]) ?? []}
       />

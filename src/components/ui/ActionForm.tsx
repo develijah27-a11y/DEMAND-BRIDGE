@@ -4,7 +4,7 @@ import React, { createContext, useContext, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { ActionResult } from "@/lib/errors";
 import { runSafeSubmission } from "@/lib/submission";
-import { Button } from "@/components/ui/Button";
+import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 
 const PendingContext = createContext(false);
@@ -14,6 +14,10 @@ export function ActionForm({
   successTitle,
   successDescription,
   resetOnSuccess = false,
+  confirmTitle = "Confirm action",
+  confirmMessage,
+  confirmLabel = "Confirm",
+  confirmVariant = "danger",
   className,
   children,
 }: {
@@ -21,20 +25,24 @@ export function ActionForm({
   successTitle: string;
   successDescription?: string;
   resetOnSuccess?: boolean;
+  confirmTitle?: string;
+  confirmMessage?: string;
+  confirmLabel?: string;
+  confirmVariant?: "primary" | "danger";
   className?: string;
   children: React.ReactNode;
 }) {
   const router = useRouter();
   const toast = useToast();
   const formRef = useRef<HTMLFormElement>(null);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const pendingFormDataRef = useRef<FormData | null>(null);
   const [pending, setPending] = useState(false);
 
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function executeAction(formData: FormData) {
     if (pending) return;
     setPending(true);
     try {
-      const formData = new FormData(e.currentTarget);
       const outcome = await runSafeSubmission(() => action(formData));
       if (outcome.status === "offline") {
         toast.error("You are offline", outcome.error);
@@ -60,11 +68,76 @@ export function ActionForm({
     }
   }
 
+  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (pending) return;
+    const formData = new FormData(e.currentTarget);
+
+    if (confirmMessage && dialogRef.current) {
+      pendingFormDataRef.current = formData;
+      if (!dialogRef.current.open) {
+        dialogRef.current.showModal();
+      }
+      return;
+    }
+
+    void executeAction(formData);
+  }
+
+  function handleCancelConfirm() {
+    pendingFormDataRef.current = null;
+    dialogRef.current?.close();
+  }
+
+  function handleApproveConfirm() {
+    const formData = pendingFormDataRef.current;
+    pendingFormDataRef.current = null;
+    dialogRef.current?.close();
+    if (formData) {
+      void executeAction(formData);
+    }
+  }
+
   return (
     <PendingContext.Provider value={pending}>
       <form ref={formRef} onSubmit={handleSubmit} className={className}>
         {children}
       </form>
+      {confirmMessage ? (
+        <dialog
+          ref={dialogRef}
+          className="db-confirm-dialog m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-popover)] p-0 text-[var(--text-primary)] shadow-[var(--glass-shadow)]"
+          onClick={(e) => {
+            if (e.target === dialogRef.current) handleCancelConfirm();
+          }}
+          aria-labelledby="db-confirm-title"
+        >
+          <div className="space-y-4 p-5">
+            <div>
+              <h2 id="db-confirm-title" className="text-base font-semibold text-[var(--text-primary)]">
+                {confirmTitle}
+              </h2>
+              <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">
+                {confirmMessage}
+              </p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-[var(--border-subtle)] pt-4">
+              <Button type="button" variant="outline" size="sm" onClick={handleCancelConfirm}>
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant={confirmVariant}
+                size="sm"
+                loading={pending}
+                onClick={handleApproveConfirm}
+              >
+                {confirmLabel}
+              </Button>
+            </div>
+          </div>
+        </dialog>
+      ) : null}
     </PendingContext.Provider>
   );
 }
@@ -76,8 +149,8 @@ export function ActionSubmitButton({
   className,
 }: {
   children: React.ReactNode;
-  variant?: "primary" | "secondary" | "outline" | "ghost" | "danger";
-  size?: "sm" | "md" | "lg";
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   className?: string;
 }) {
   const pending = useContext(PendingContext);

@@ -4,6 +4,9 @@ import { requireRole } from "@/modules/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { buttonVariants } from "@/components/ui/Button";
+import { formatStatusLabel, getLeadStatusMeta, getUrgencyMeta } from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 import { OpportunityRespondButtons } from "./OpportunityRespondButtons";
 
@@ -44,63 +47,85 @@ export default async function MerchantOpportunityDetailPage({
 
   const rawMatch = Array.isArray(lead.matches) ? lead.matches[0] : lead.matches;
   const match = rawMatch as { score?: number; match_reasons?: string[] } | null;
+  const leadMeta = getLeadStatusMeta(lead.status);
+  const urgMeta = getUrgencyMeta(req?.urgency);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <Card>
-        <CardHeader className="flex flex-row items-start justify-between">
-          <div>
-            <Badge>{req?.request_type?.toUpperCase()}</Badge>
-            <CardTitle className="mt-2 text-xl">{req?.title}</CardTitle>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              Match Score: {match?.score ?? "—"} · Lead Fee: {formatUGX(lead.lead_fee_ugx)}
-            </p>
+      <PageHeader
+        backHref="/app/business/opportunities"
+        backLabel="Back to Incoming Requests"
+        title={req?.title ?? "Customer Request"}
+        description={`Match Score: ${match?.score ?? "—"} · Lead Fee: ${formatUGX(lead.lead_fee_ugx)}`}
+        badge={
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge tone="neutral">{formatStatusLabel(req?.request_type)}</Badge>
+            <Badge tone={urgMeta.tone}>{urgMeta.label}</Badge>
+            <Badge tone={leadMeta.tone}>{leadMeta.label}</Badge>
           </div>
-          <Badge tone={lead.status === "new" ? "gold" : "success"}>{lead.status}</Badge>
+        }
+      />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Request Brief</CardTitle>
         </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-[var(--text-secondary)]">{req?.description}</p>
-          <div className="grid gap-3 rounded-md bg-[var(--bg-subtle)] p-4 text-xs sm:grid-cols-3">
+        <CardContent className="space-y-5">
+          <p className="text-sm leading-relaxed text-[var(--text-secondary)]">{req?.description}</p>
+          <div className="grid gap-4 rounded-xl bg-[var(--bg-subtle)]/65 p-4 text-xs sm:grid-cols-3">
             <div>
-              <span className="text-[var(--text-muted)]">Budget Range:</span>
-              <p className="font-medium text-[var(--text-primary)]">
+              <span className="text-[var(--text-muted)]">Budget Range</span>
+              <p className="mt-1 text-sm font-semibold tabular-nums text-[var(--text-primary)]">
                 {formatUGX(req?.budget_min_ugx)} – {formatUGX(req?.budget_max_ugx)}
               </p>
             </div>
             <div>
-              <span className="text-[var(--text-muted)]">Quantity:</span>
-              <p className="font-medium text-[var(--text-primary)]">
+              <span className="text-[var(--text-muted)]">Quantity</span>
+              <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
                 {req?.quantity ? `${req.quantity} ${req.quantity_unit ?? ""}` : "Not specified"}
               </p>
             </div>
             <div>
-              <span className="text-[var(--text-muted)]">Deadline / Urgency:</span>
-              <p className="font-medium text-[var(--text-primary)]">
-                {formatDate(req?.deadline_date)} ({req?.urgency})
+              <span className="text-[var(--text-muted)]">Deadline</span>
+              <p className="mt-1 text-sm font-semibold text-[var(--text-primary)]">
+                {req?.deadline_date ? formatDate(req.deadline_date) : "Flexible"}
               </p>
             </div>
           </div>
 
           {match?.match_reasons?.length ? (
-            <div className="flex flex-wrap gap-2">
-              {match.match_reasons.map((r) => (
-                <Badge key={r} tone="info">{r}</Badge>
-              ))}
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-[var(--text-muted)]">Why you were matched</p>
+              <div className="flex flex-wrap gap-1.5">
+                {match.match_reasons.map((r) => (
+                  <Badge key={r} tone="info">
+                    {r}
+                  </Badge>
+                ))}
+              </div>
             </div>
           ) : null}
 
-          {lead.status === "new" ? (
-            <OpportunityRespondButtons leadId={lead.id} />
-          ) : (
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link
-                href={`/app/business/quotations/new?leadId=${lead.id}`}
-                className="inline-flex h-11 items-center justify-center rounded-lg bg-[#DC2626] px-5 text-sm font-semibold text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
-              >
-                Send Price Quote
-              </Link>
-            </div>
-          )}
+          <div className="border-t border-[var(--border-subtle)] pt-4">
+            {lead.status === "new" ? (
+              <OpportunityRespondButtons leadId={lead.id} leadFeeUgx={lead.lead_fee_ugx} />
+            ) : (
+              <div className="flex flex-wrap gap-3">
+                <Link
+                  href={`/app/business/quotations/new?leadId=${lead.id}`}
+                  className={buttonVariants({ variant: "primary", size: "lg" })}
+                >
+                  Send Price Quote
+                </Link>
+                <Link
+                  href={`/app/business/leads/${lead.id}`}
+                  className={buttonVariants({ variant: "outline", size: "lg" })}
+                >
+                  Open in Sales Pipeline
+                </Link>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
     </div>

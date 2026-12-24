@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getActiveLocations } from "@/modules/locations/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { ActionForm, ActionSubmitButton } from "@/components/ui/ActionForm";
 import { updateBusinessCategoriesAndAreasAction } from "@/modules/merchants/actions";
 
@@ -36,7 +37,10 @@ export default async function MerchantLocationsPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Service Areas</h1>
+      <PageHeader
+        title="Delivery Districts"
+        description="Choose every Ugandan district where your business delivers products or provides services."
+      />
       <Card>
         <CardHeader>
           <CardTitle>Districts Served in Uganda</CardTitle>

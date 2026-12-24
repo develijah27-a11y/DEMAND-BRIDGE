@@ -1,9 +1,11 @@
-﻿import { requireRole } from "@/modules/auth/session";
+import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Card, CardContent } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { formatUGX } from "@/lib/utils";
+import { DataTable } from "@/components/ui/DataTable";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ActionForm, ActionSubmitButton } from "@/components/ui/ActionForm";
+import { formatStatusLabel, getPaymentStatusMeta } from "@/lib/status";
+import { formatDate, formatUGX } from "@/lib/utils";
 import { verifyPaymentRecordAction } from "@/modules/billing/actions";
 
 export default async function OwnerBillingPage() {
@@ -13,54 +15,79 @@ export default async function OwnerBillingPage() {
     .from("payment_records")
     .select("*, businesses(name)")
     .order("created_at", { ascending: false })
-    .limit(50);
+    .limit(100);
 
   const list = payments ?? [];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
-        Billing &amp; Payment Verification
-      </h1>
-      {list.length === 0 ? (
-        <EmptyState title="No payments submitted" description="Payment reconciliation records appear here." />
-      ) : (
-        <div className="space-y-2">
-          {list.map((p) => {
-            const biz = p.businesses as { name?: string } | null;
-            return (
-              <Card key={p.id}>
-                <CardContent className="flex items-center justify-between p-4">
-                  <div>
-                    <p className="text-sm font-semibold">{biz?.name} · {formatUGX(p.amount_ugx)}</p>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      {p.provider} · Ref: {p.provider_reference}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge>{p.status}</Badge>
-                    {p.status === "pending" ? (
-                      <form
-                        action={async () => {
-                          "use server";
-                          await verifyPaymentRecordAction(p.id, "verified");
-                        }}
-                      >
-                        <button
-                          type="submit"
-                          className="rounded bg-[#DC2626] px-2.5 py-1 text-xs font-medium text-white dark:bg-[#EF4444]"
-                        >
-                          Verify
-                        </button>
-                      </form>
-                    ) : null}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+    <div className="mx-auto max-w-6xl space-y-6">
+      <PageHeader
+        title="Financial Reports & Payment Verification"
+        description="Executive reconciliation of submitted merchant payments and references."
+      />
+
+      <DataTable
+        caption="Payment verification records"
+        rows={list}
+        rowKey={(p) => p.id}
+        emptyTitle="No payments submitted"
+        emptyDescription="Payment reconciliation records appear here."
+        columns={[
+          {
+            key: "merchant",
+            header: "Merchant",
+            render: (p) => {
+              const biz = (Array.isArray(p.businesses) ? p.businesses[0] : p.businesses) as { name?: string } | null;
+              return <span className="font-medium text-[var(--text-primary)]">{biz?.name ?? "Merchant"}</span>;
+            },
+          },
+          {
+            key: "provider",
+            header: "Provider & Ref",
+            render: (p) => (
+              <span className="text-xs text-[var(--text-secondary)]">
+                {formatStatusLabel(p.provider)} ·{" "}
+                <strong className="font-mono text-[var(--text-primary)]">{p.provider_reference}</strong>
+              </span>
+            ),
+          },
+          {
+            key: "created",
+            header: "Submitted",
+            render: (p) => <span className="text-xs text-[var(--text-muted)]">{formatDate(p.created_at)}</span>,
+          },
+          {
+            key: "amount",
+            header: "Amount",
+            align: "right",
+            render: (p) => <span className="font-semibold tabular-nums">{formatUGX(p.amount_ugx)}</span>,
+          },
+          {
+            key: "status",
+            header: "Status / Action",
+            align: "right",
+            render: (p) => {
+              const meta = getPaymentStatusMeta(p.status);
+              return (
+                <div className="flex items-center justify-end gap-2">
+                  <Badge tone={meta.tone}>{meta.label}</Badge>
+                  {p.status === "pending" ? (
+                    <ActionForm
+                      action={async () => {
+                        "use server";
+                        return verifyPaymentRecordAction(p.id, "verified");
+                      }}
+                      successTitle="Payment verified"
+                    >
+                      <ActionSubmitButton size="sm">Verify</ActionSubmitButton>
+                    </ActionForm>
+                  ) : null}
+                </div>
+              );
+            },
+          },
+        ]}
+      />
     </div>
   );
 }

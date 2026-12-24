@@ -60,15 +60,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={t.id}
               role={isError ? "alert" : "status"}
-              className="animate-morph pointer-events-auto flex items-start gap-3 rounded-xl border border-[#E4E7EC] bg-white p-3.5 shadow-[0_12px_32px_-8px_rgba(17,24,39,0.16)] dark:border-[#2A2F3B] dark:bg-[#222631] dark:shadow-[0_14px_36px_-8px_rgba(0,0,0,0.55)]"
+              className="animate-morph pointer-events-auto flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-popover)] p-3.5 shadow-[var(--glass-shadow)]"
             >
               <span
                 className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
                   isSuccess
-                    ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-400"
+                    ? "bg-emerald-500/12 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
                     : isError
-                      ? "bg-red-50 text-[#DC2626] dark:bg-red-500/15 dark:text-[#EF4444]"
-                      : "bg-[#111827]/8 text-[#111827] dark:bg-white/10 dark:text-[#F9FAFB]"
+                      ? "bg-red-500/12 text-[#DC2626] dark:bg-red-500/15 dark:text-[#F87171]"
+                      : "bg-[var(--bg-subtle)] text-[var(--text-primary)]"
                 }`}
               >
                 {isSuccess ? (
@@ -80,11 +80,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 )}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold text-[#111827] dark:text-[#F8FAFC]">
+                <p className="text-sm font-semibold text-[var(--text-primary)]">
                   {t.title}
                 </p>
                 {t.description ? (
-                  <p className="mt-0.5 text-xs leading-relaxed text-[#697586] dark:text-[#A9B9D4]">
+                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
                     {t.description}
                   </p>
                 ) : null}
@@ -93,7 +93,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={() => dismiss(t.id)}
                 aria-label="Dismiss notification"
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#697586] transition-colors hover:bg-[#EDF1F7] hover:text-[#111827] dark:text-[#A9B9D4] dark:hover:bg-[#141C2B] dark:hover:text-white"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>

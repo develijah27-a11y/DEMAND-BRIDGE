@@ -3,6 +3,9 @@ import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ActionForm, ActionSubmitButton } from "@/components/ui/ActionForm";
+import { getBusinessStatusMeta, getVerificationStatusMeta } from "@/lib/status";
 import { updateBusinessStatusAction, verifyBusinessAction } from "@/modules/admin/actions";
 
 export default async function AdminBusinessDetailPage({
@@ -31,82 +34,95 @@ export default async function AdminBusinessDetailPage({
     .filter(Boolean);
   const docs = Array.isArray(biz.verification_documents) ? biz.verification_documents.length : 0;
 
+  const verifMeta = getVerificationStatusMeta(biz.verification_status);
+  const statusMeta = getBusinessStatusMeta(biz.status);
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <Card>
-        <CardHeader className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <CardTitle>{biz.name}</CardTitle>
-            <p className="mt-1 text-xs text-[var(--text-muted)]">
-              {biz.business_email} · {biz.primary_phone}
-            </p>
+      <PageHeader
+        backHref="/admin/businesses"
+        backLabel="Back to Businesses"
+        title={biz.name}
+        description={`${biz.business_email || "No email"} · ${biz.primary_phone || "No phone"}`}
+        badge={
+          <div className="flex flex-wrap gap-1.5">
+            <Badge tone={verifMeta.tone}>{verifMeta.label}</Badge>
+            <Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>
           </div>
-          <div className="flex gap-2">
-            <Badge tone={biz.verification_status === "verified" ? "success" : "warning"}>
-              {biz.verification_status.replace(/_/g, " ")}
-            </Badge>
-            <Badge>{biz.status}</Badge>
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm text-[var(--text-secondary)]">
-          <p>{biz.description}</p>
-          <div className="grid gap-3 rounded-lg bg-[var(--bg-subtle)]/50 p-4 text-xs sm:grid-cols-2">
-            <p><strong>Address:</strong> {biz.physical_address || "—"}</p>
-            <p><strong>Documents Uploaded:</strong> {docs}</p>
-            <p><strong>Categories:</strong> {cats.join(", ") || "None"}</p>
-            <p>
-              <strong>Service Areas:</strong>{" "}
-              {biz.covers_all_uganda ? "All Uganda" : areas.join(", ") || "None"}
-            </p>
-          </div>
-
-          <div className="flex flex-wrap gap-2 pt-2">
+        }
+        actions={
+          <div className="flex flex-wrap gap-2">
             {biz.verification_status !== "verified" ? (
-              <form
+              <ActionForm
                 action={async () => {
                   "use server";
-                  await verifyBusinessAction({ businessId: biz.id, decision: "verified" });
+                  return verifyBusinessAction({ businessId: biz.id, decision: "verified" });
                 }}
+                successTitle="Business verified & activated"
               >
-                <button
-                  type="submit"
-                  className="rounded-lg bg-[#DC2626] px-4 py-2 text-xs font-medium text-white hover:bg-[#B91C1C] dark:bg-[#EF4444]"
-                >
-                  Verify &amp; Activate
-                </button>
-              </form>
+                <ActionSubmitButton size="sm">Verify &amp; Activate</ActionSubmitButton>
+              </ActionForm>
             ) : null}
 
             {biz.status !== "suspended" ? (
-              <form
+              <ActionForm
                 action={async () => {
                   "use server";
-                  await updateBusinessStatusAction({ businessId: biz.id, status: "suspended" });
+                  return updateBusinessStatusAction({ businessId: biz.id, status: "suspended" });
                 }}
+                successTitle="Business suspended"
+                confirmTitle={`Suspend ${biz.name}?`}
+                confirmMessage="Suspended businesses stop receiving new customer requests until reactivated."
+                confirmLabel="Suspend Business"
+                confirmVariant="danger"
               >
-                <button
-                  type="submit"
-                  className="rounded-lg border border-red-300 px-3 py-2 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300"
-                >
+                <ActionSubmitButton variant="outline" size="sm">
                   Suspend Business
-                </button>
-              </form>
+                </ActionSubmitButton>
+              </ActionForm>
             ) : (
-              <form
+              <ActionForm
                 action={async () => {
                   "use server";
-                  await updateBusinessStatusAction({ businessId: biz.id, status: "active" });
+                  return updateBusinessStatusAction({ businessId: biz.id, status: "active" });
                 }}
+                successTitle="Business reactivated"
               >
-                <button
-                  type="submit"
-                  className="rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs font-medium text-[var(--text-primary)]"
-                >
+                <ActionSubmitButton variant="secondary" size="sm">
                   Reactivate Business
-                </button>
-              </form>
+                </ActionSubmitButton>
+              </ActionForm>
             )}
           </div>
+        }
+      />
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Business Overview</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4 text-sm text-[var(--text-secondary)]">
+          <p className="leading-relaxed">{biz.description}</p>
+          <dl className="grid gap-4 rounded-xl bg-[var(--bg-subtle)]/60 p-4 text-xs sm:grid-cols-2">
+            <div>
+              <dt className="text-[var(--text-muted)]">Physical Address</dt>
+              <dd className="mt-0.5 font-medium text-[var(--text-primary)]">{biz.physical_address || "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--text-muted)]">Verification Documents</dt>
+              <dd className="mt-0.5 font-medium tabular-nums text-[var(--text-primary)]">{docs} uploaded</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--text-muted)]">Categories</dt>
+              <dd className="mt-0.5 font-medium text-[var(--text-primary)]">{cats.join(", ") || "None"}</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--text-muted)]">Service Areas</dt>
+              <dd className="mt-0.5 font-medium text-[var(--text-primary)]">
+                {biz.covers_all_uganda ? "All Uganda" : areas.join(", ") || "None"}
+              </dd>
+            </div>
+          </dl>
         </CardContent>
       </Card>
     </div>

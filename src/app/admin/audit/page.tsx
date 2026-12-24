@@ -1,7 +1,8 @@
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { Card, CardContent } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { DataTable } from "@/components/ui/DataTable";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { formatStatusLabel } from "@/lib/status";
 import { formatDate } from "@/lib/utils";
 
 export default async function AdminAuditPage() {
@@ -12,32 +13,58 @@ export default async function AdminAuditPage() {
     .select("*")
     .eq("is_sensitive", false)
     .order("created_at", { ascending: false })
-    .limit(50);
+    .limit(75);
 
   const list = data ?? [];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">Operational Audit Logs</h1>
-      {list.length === 0 ? (
-        <EmptyState title="No audit logs yet" description="Administrative actions are logged here." />
-      ) : (
-        <div className="space-y-2">
-          {list.map((log) => (
-            <Card key={log.id}>
-              <CardContent className="flex items-center justify-between p-4 text-xs">
-                <div>
-                  <span className="font-semibold text-[var(--text-primary)]">{log.action}</span>
-                  <span className="ml-2 text-[var(--text-muted)]">
-                    {log.entity_type} · {log.actor_role ?? "system"}
-                  </span>
-                </div>
-                <span className="text-[var(--text-muted)]">{formatDate(log.created_at)}</span>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+      <PageHeader
+        title="Operational Audit Logs"
+        description="Chronological log of non-sensitive administrative actions."
+      />
+      <DataTable
+        caption="Operational audit logs"
+        rows={list}
+        rowKey={(log) => log.id}
+        emptyTitle="No audit logs yet"
+        emptyDescription="Administrative actions are logged here."
+        columns={[
+          {
+            key: "action",
+            header: "Action",
+            render: (log) => (
+              <span className="font-semibold text-[var(--text-primary)]">
+                {formatStatusLabel(log.action)}
+              </span>
+            ),
+          },
+          {
+            key: "entity",
+            header: "Entity",
+            render: (log) => (
+              <span className="text-xs text-[var(--text-secondary)]">
+                {formatStatusLabel(log.entity_type)}
+              </span>
+            ),
+          },
+          {
+            key: "actor",
+            header: "Actor Role",
+            render: (log) => (
+              <span className="text-xs text-[var(--text-muted)]">
+                {formatStatusLabel(log.actor_role ?? "system")}
+              </span>
+            ),
+          },
+          {
+            key: "created",
+            header: "Date",
+            align: "right",
+            render: (log) => <span className="text-xs text-[var(--text-muted)]">{formatDate(log.created_at)}</span>,
+          },
+        ]}
+      />
     </div>
   );
 }

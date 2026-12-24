@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { buttonVariants } from "@/components/ui/Button";
+import { getOrderStatusMeta } from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 import {
   OrderCoordinationPanel,
@@ -54,38 +57,27 @@ export default async function MerchantOrderDetailPage({
     phone?: string | null;
   } | null;
 
+  const statusMeta = getOrderStatusMeta(order.status);
+
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <Link
-            href="/app/business/orders"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#DC2626] hover:underline dark:text-[#EF4444]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Confirmed Orders
-          </Link>
-          <h1 className="mt-1 text-2xl font-semibold text-[var(--text-primary)]">
-            {req?.title ?? "Confirmed Order"}
-          </h1>
-          <p className="text-xs text-[var(--text-muted)]">
-            Confirmed {formatDate(order.created_at)} · Customer: {cust?.full_name || "Customer"}
-            {cust?.phone ? ` (${cust.phone})` : ""}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge tone={order.status === "completed" ? "success" : "info"}>
-            {order.status.replace(/_/g, " ")}
-          </Badge>
-          {order.conversation_id ? (
+      <PageHeader
+        backHref="/app/business/orders"
+        backLabel="Back to Confirmed Orders"
+        title={req?.title ?? "Confirmed Order"}
+        description={`Confirmed ${formatDate(order.created_at)} · Customer: ${cust?.full_name || "Customer"}${cust?.phone ? ` (${cust.phone})` : ""}`}
+        badge={<Badge tone={statusMeta.tone}>{statusMeta.label}</Badge>}
+        actions={
+          order.conversation_id ? (
             <Link
               href={`/app/business/messages/${order.conversation_id}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#111827] px-3.5 text-xs font-medium text-white hover:bg-[#1F2937] dark:bg-[#222631]"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
-              <MessageSquare className="h-3.5 w-3.5" /> Message Customer
+              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" /> Message Customer
             </Link>
-          ) : null}
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
       <Card className="border border-[#27272A] bg-[#111827] text-white">
         <CardContent className="flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">

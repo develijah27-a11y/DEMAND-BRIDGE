@@ -69,16 +69,23 @@ export function ConversationThread({
               return (
                 <div key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
                   <div
-                    className={`max-w-[80%] rounded-lg px-3.5 py-2.5 text-sm ${
+                    className={`max-w-[82%] rounded-xl px-3.5 py-2.5 text-sm ${
                       mine
                         ? "bg-[#DC2626] text-white dark:bg-[#DC2626]"
                         : "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
                     }`}
                   >
+                    <p
+                      className={`mb-0.5 text-[10px] font-semibold ${
+                        mine ? "text-red-100/90" : "text-[var(--text-muted)]"
+                      }`}
+                    >
+                      {mine ? "You" : title}
+                    </p>
                     <p className="whitespace-pre-wrap">{m.body}</p>
                     <p
                       className={`mt-1 text-[10px] ${
-                        mine ? "text-gray-300/80" : "text-[var(--text-muted)]"
+                        mine ? "text-red-100/90" : "text-[var(--text-muted)]"
                       }`}
                     >
                       {formatDate(m.created_at)}

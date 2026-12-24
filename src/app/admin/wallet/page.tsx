@@ -12,6 +12,8 @@ import {
 import { ActionForm, ActionSubmitButton } from "@/components/ui/ActionForm";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { formatStatusLabel } from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 
 export default async function AdminWalletPage() {
@@ -59,14 +61,10 @@ export default async function AdminWalletPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
-          Platform Wallet &amp; Payouts
-        </h1>
-        <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Platform fee earnings ({feePercent}% commission), customer wallet top-ups, escrow disputes, and merchant withdrawals.
-        </p>
-      </div>
+      <PageHeader
+        title="Platform Wallet & Payouts"
+        description={`Platform fee earnings (${feePercent}% commission), customer wallet top-ups, escrow disputes, and merchant withdrawals.`}
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <Card className="border border-[#27272A] bg-[#111827] text-white">
@@ -79,7 +77,7 @@ export default async function AdminWalletPage() {
             </p>
           </CardContent>
         </Card>
-        <Card className="border-t-2 border-t-emerald-500">
+        <Card className="border-t-2 border-t-[#DC2626] dark:border-t-[#EF4444]">
           <CardContent className="p-6">
             <p className="text-xs font-medium text-[var(--text-muted)]">
               Total Platform Fees Earned
@@ -89,7 +87,7 @@ export default async function AdminWalletPage() {
             </p>
           </CardContent>
         </Card>
-        <Card className="border-t-2 border-t-[#F59E0B] sm:col-span-2 lg:col-span-1">
+        <Card className="sm:col-span-2 lg:col-span-1">
           <CardContent className="p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
               Platform Commission Rate
@@ -220,7 +218,7 @@ export default async function AdminWalletPage() {
                         successTitle="Top-up approved"
                         successDescription="Customer wallet has been credited."
                       >
-                        <ActionSubmitButton size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+                        <ActionSubmitButton size="sm">
                           Approve &amp; Credit
                         </ActionSubmitButton>
                       </ActionForm>
@@ -322,7 +320,7 @@ export default async function AdminWalletPage() {
                         {biz?.name ?? "Merchant"} · {formatUGX(p.amount_ugx)}
                       </p>
                       <p className="text-xs text-[var(--text-muted)]">
-                        {p.payout_method.replace(/_/g, " ")} · {p.account_number} ({p.account_name}) · {formatDate(p.created_at)}
+                        {formatStatusLabel(p.payout_method)} · {p.account_number} ({p.account_name}) · {formatDate(p.created_at)}
                       </p>
                     </div>
                     <div className="flex flex-wrap gap-2">
@@ -345,7 +343,7 @@ export default async function AdminWalletPage() {
                           placeholder="MoMo/Bank Ref"
                           className="h-9 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-xs"
                         />
-                        <ActionSubmitButton size="sm" className="bg-emerald-600 hover:bg-emerald-700">
+                        <ActionSubmitButton size="sm">
                           Mark Paid
                         </ActionSubmitButton>
                       </ActionForm>

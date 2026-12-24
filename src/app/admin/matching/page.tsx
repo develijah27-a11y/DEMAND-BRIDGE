@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { formatDate, formatUGX } from "@/lib/utils";
 
 export default async function AdminMatchingPage() {
@@ -29,14 +30,16 @@ export default async function AdminMatchingPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
-        Matching Monitor &amp; Sourcing Queue
-      </h1>
+      <PageHeader
+        title="Matching & Coverage Monitor"
+        description="Resolve unfulfilled demand gaps and audit automated supplier matches."
+      />
 
       {/* Unfulfilled Demand / Coverage Gaps */}
-      <Card>
-        <CardHeader>
+      <Card className={unfulfilledList.length > 0 ? "border-amber-500/40" : ""}>
+        <CardHeader className="flex flex-row items-center justify-between gap-2">
           <CardTitle>Unfulfilled Demand Queue ({unfulfilledList.length})</CardTitle>
+          {unfulfilledList.length > 0 ? <Badge tone="warning">Needs Sourcing</Badge> : null}
         </CardHeader>
         <CardContent>
           {unfulfilledList.length === 0 ? (
@@ -44,7 +47,7 @@ export default async function AdminMatchingPage() {
               No unfulfilled requests awaiting supplier sourcing right now.
             </p>
           ) : (
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {unfulfilledList.map((req) => {
                 const cat = Array.isArray(req.categories) ? req.categories[0] : req.categories;
                 const loc = Array.isArray(req.locations) ? req.locations[0] : req.locations;
@@ -52,14 +55,14 @@ export default async function AdminMatchingPage() {
                   <Link
                     key={req.id}
                     href={`/admin/requests/${req.id}`}
-                    className="flex flex-col justify-between gap-2 rounded-md border border-amber-300/60 bg-amber-50/40 p-3 hover:bg-amber-50/80 sm:flex-row sm:items-center dark:border-amber-800/50 dark:bg-amber-950/20"
+                    className="flex flex-col justify-between gap-2 rounded-lg border border-amber-500/35 bg-amber-500/[0.04] p-3.5 transition-colors hover:border-amber-500/60 sm:flex-row sm:items-center"
                   >
                     <div>
                       <p className="text-sm font-semibold text-[var(--text-primary)]">{req.title}</p>
-                      <p className="text-xs text-[var(--text-muted)]">
+                      <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                         {(cat as { name?: string } | null)?.name ?? "Category"} ·{" "}
                         {(loc as { name?: string } | null)?.name ?? "District"} · Budget:{" "}
-                        {formatUGX(req.budget_max_ugx)} · {formatDate(req.created_at)}
+                        <span className="tabular-nums">{formatUGX(req.budget_max_ugx)}</span> · {formatDate(req.created_at)}
                       </p>
                     </div>
                     <Badge tone="warning">Source Suppliers →</Badge>
@@ -85,13 +88,13 @@ export default async function AdminMatchingPage() {
                 : m.purchase_requests;
               return (
                 <Card key={m.id}>
-                  <CardContent className="flex items-center justify-between p-4">
-                    <div>
+                  <CardContent className="flex flex-wrap items-center justify-between gap-2 p-4">
+                    <div className="min-w-0">
                       <p className="text-sm font-semibold text-[var(--text-primary)]">
                         {(req as { title?: string } | null)?.title} →{" "}
                         {(biz as { name?: string } | null)?.name}
                       </p>
-                      <p className="text-xs text-[var(--text-muted)]">
+                      <p className="mt-0.5 text-xs text-[var(--text-muted)]">
                         {(m.match_reasons ?? []).join(" · ")}
                       </p>
                     </div>

@@ -1,11 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { toggleUserActiveAction } from "@/modules/admin/actions";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { ActionForm, ActionSubmitButton } from "@/components/ui/ActionForm";
+import {
+  formatStatusLabel,
+  getBusinessStatusMeta,
+  getRequestStatusMeta,
+  getVerificationStatusMeta,
+} from "@/lib/status";
 import { formatDate, formatUGX } from "@/lib/utils";
 
 export default async function AdminUserDetailPage({
@@ -43,42 +50,46 @@ export default async function AdminUserDetailPage({
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-1">
-          <Link
-            href="/admin/customers"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#DC2626] hover:underline dark:text-[#F87171]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" /> Back to Users &amp; Customers
-          </Link>
-          <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
-            {profile.full_name || "Unnamed User"}
-          </h1>
-          <p className="text-sm text-[var(--text-secondary)]">{profile.email}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Badge tone={profile.role === "merchant" ? "gold" : "neutral"}>{profile.role}</Badge>
-          <Badge tone={profile.is_active ? "success" : "danger"}>
-            {profile.is_active ? "Active" : "Deactivated"}
-          </Badge>
-          <form
+      <PageHeader
+        backHref="/admin/customers"
+        backLabel="Back to Users & Customers"
+        title={profile.full_name || "Unnamed User"}
+        description={profile.email}
+        badge={
+          <div className="flex flex-wrap gap-1.5">
+            <Badge tone={profile.role === "merchant" ? "gold" : "neutral"}>
+              {formatStatusLabel(profile.role)}
+            </Badge>
+            <Badge tone={profile.is_active ? "success" : "danger"}>
+              {profile.is_active ? "Active" : "Deactivated"}
+            </Badge>
+          </div>
+        }
+        actions={
+          <ActionForm
             action={async () => {
               "use server";
-              await toggleUserActiveAction({
+              return toggleUserActiveAction({
                 profileId: profile.id,
                 isActive: !profile.is_active,
               });
             }}
+            successTitle={profile.is_active ? "Account deactivated" : "Account activated"}
+            confirmTitle={profile.is_active ? "Deactivate this account?" : undefined}
+            confirmMessage={
+              profile.is_active
+                ? "This user will be prevented from accessing DemandBridge until reactivated."
+                : undefined
+            }
+            confirmLabel="Deactivate Account"
+            confirmVariant="danger"
           >
-            <button
-              type="submit"
-              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]"
-            >
+            <ActionSubmitButton variant="outline" size="sm">
               {profile.is_active ? "Deactivate Account" : "Activate Account"}
-            </button>
-          </form>
-        </div>
-      </div>
+            </ActionSubmitButton>
+          </ActionForm>
+        }
+      />
 
       <Card>
         <CardHeader>
@@ -139,10 +150,12 @@ export default async function AdminUserDetailPage({
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Badge tone={b.verification_status === "verified" ? "success" : "warning"}>
-                    {b.verification_status}
+                  <Badge tone={getVerificationStatusMeta(b.verification_status).tone}>
+                    {getVerificationStatusMeta(b.verification_status).label}
                   </Badge>
-                  <Badge tone={b.status === "active" ? "success" : "neutral"}>{b.status}</Badge>
+                  <Badge tone={getBusinessStatusMeta(b.status).tone}>
+                    {getBusinessStatusMeta(b.status).label}
+                  </Badge>
                 </div>
               </div>
             ))}
@@ -172,10 +185,12 @@ export default async function AdminUserDetailPage({
                       {r.title}
                     </Link>
                     <p className="text-xs text-[var(--text-muted)]">
-                      {r.request_type} · Budget: {formatUGX(r.budget_max_ugx)} · {formatDate(r.created_at)}
+                      {formatStatusLabel(r.request_type)} · Budget: {formatUGX(r.budget_max_ugx)} · {formatDate(r.created_at)}
                     </p>
                   </div>
-                  <Badge tone="neutral">{r.status}</Badge>
+                  <Badge tone={getRequestStatusMeta(r.status).tone}>
+                    {getRequestStatusMeta(r.status).label}
+                  </Badge>
                 </div>
               ))}
             </div>

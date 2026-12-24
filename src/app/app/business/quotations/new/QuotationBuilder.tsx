@@ -190,11 +190,14 @@ export function QuotationBuilder({
               </Button>
             </div>
 
-            {items.map((item, idx) => (
+            {items.map((item, idx) => {
+              const lineTotal = Math.round(item.quantity * item.unit_price_ugx);
+              return (
               <div
                 key={idx}
-                className="grid gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-3 sm:grid-cols-12"
+                className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-subtle)]/40 p-3.5"
               >
+                <div className="grid gap-2.5 sm:grid-cols-12">
                 <div className="sm:col-span-5">
                   <FieldLabel htmlFor={`item-name-${idx}`}>Product or service</FieldLabel>
                   <Input
@@ -253,8 +256,18 @@ export function QuotationBuilder({
                     </button>
                   ) : null}
                 </div>
+                </div>
+                <div className="flex justify-end text-xs text-[var(--text-muted)]">
+                  <span>
+                    Line subtotal:{" "}
+                    <strong className="tabular-nums text-[var(--text-primary)]">
+                      {formatUGX(lineTotal)}
+                    </strong>
+                  </span>
+                </div>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Labeled Photos — Products & Services */}
@@ -496,11 +509,29 @@ export function QuotationBuilder({
             ) : null}
           </div>
 
-          <div className="flex items-center justify-between rounded-xl border border-[#DC2626]/20 bg-[#DC2626]/5 p-4 dark:bg-[#EF4444]/10">
-            <span className="text-sm font-medium text-[var(--text-secondary)]">Total Price to Customer</span>
-            <span className="text-2xl font-bold tabular-nums text-[var(--text-primary)]">
-              {formatUGX(total)}
-            </span>
+          <div className="space-y-2 rounded-xl border border-[#DC2626]/25 bg-[#DC2626]/[0.04] p-4 dark:bg-[#EF4444]/10">
+            <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+              <span>Items subtotal</span>
+              <span className="tabular-nums font-medium">{formatUGX(subtotal)}</span>
+            </div>
+            {effectiveDeliveryFee > 0 ? (
+              <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                <span>Delivery fee</span>
+                <span className="tabular-nums font-medium">{formatUGX(effectiveDeliveryFee)}</span>
+              </div>
+            ) : null}
+            {effectiveLabourFee > 0 ? (
+              <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                <span>Labour / installation</span>
+                <span className="tabular-nums font-medium">{formatUGX(effectiveLabourFee)}</span>
+              </div>
+            ) : null}
+            <div className="flex items-center justify-between border-t border-[var(--border-subtle)] pt-2.5">
+              <span className="text-sm font-semibold text-[var(--text-primary)]">Total Price to Customer</span>
+              <span className="text-2xl font-bold tabular-nums text-[var(--text-primary)]">
+                {formatUGX(total)}
+              </span>
+            </div>
           </div>
 
           <Button type="submit" loading={loading || uploading} className="h-11 w-full text-sm font-semibold">

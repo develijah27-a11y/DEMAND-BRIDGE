@@ -4,6 +4,7 @@ import { getPublicCategories } from "@/modules/categories/queries";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { ActionForm, ActionSubmitButton } from "@/components/ui/ActionForm";
 import { CapabilityShowcaseForm } from "./CapabilityShowcaseForm";
 import { formatUGX } from "@/lib/utils";
@@ -49,9 +50,10 @@ export default async function MerchantCataloguePage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
-        Categories &amp; Capabilities
-      </h1>
+      <PageHeader
+        title="Products & Services"
+        description="Select your supported categories and showcase products or services to improve request matching."
+      />
 
       <Card>
         <CardHeader>

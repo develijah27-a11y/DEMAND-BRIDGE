@@ -1,6 +1,8 @@
 import { requireRole } from "@/modules/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/Card";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { StatCard } from "@/components/ui/StatCard";
 import { formatUGX } from "@/lib/utils";
 
 export default async function OwnerConversionPage() {
@@ -50,42 +52,35 @@ export default async function OwnerConversionPage() {
 
   const topCategories = Object.entries(byCategory).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const topDistricts = Object.entries(byDistrict).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const maxCategoryCount = topCategories[0]?.[1] ?? 1;
+  const maxDistrictCount = topDistricts[0]?.[1] ?? 1;
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold text-[var(--text-primary)]">
-          Conversion Funnel &amp; Demand Intelligence
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)]">
-          Derived strictly from genuine platform requests, leads, and outcomes.
-        </p>
-      </div>
+    <div className="mx-auto max-w-6xl space-y-8">
+      <PageHeader
+        title="Platform Analytics & Demand Intelligence"
+        description="Conversion funnel and geographic demand derived strictly from genuine platform records."
+      />
 
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {[
-          { label: "Requests", value: reqList.length },
-          { label: "Unfulfilled", value: unfulfilledCount },
-          { label: "Leads Delivered", value: leadList.length },
-          { label: "Response Rate", value: responseRate },
-          { label: "Quotations", value: quotes ?? 0 },
-          { label: "Confirmed Sales", value: sales ?? 0 },
-        ].map((step) => (
-          <Card key={step.label}>
-            <CardContent className="p-4">
-              <p className="text-xs text-[var(--text-muted)]">{step.label}</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums">{step.value}</p>
-            </CardContent>
-          </Card>
-        ))}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
+        <StatCard label="Requests" value={reqList.length} />
+        <StatCard
+          label="Unfulfilled"
+          value={unfulfilledCount}
+          tone={unfulfilledCount > 0 ? "attention" : "default"}
+        />
+        <StatCard label="Leads Delivered" value={leadList.length} />
+        <StatCard label="Response Rate" value={responseRate} />
+        <StatCard label="Quotations" value={quotes ?? 0} />
+        <StatCard label="Confirmed Sales" value={sales ?? 0} tone="brand" />
       </div>
 
       <Card>
-        <CardContent className="flex items-center justify-between p-5">
+        <CardContent className="flex flex-wrap items-center justify-between gap-2 p-5">
           <span className="text-sm font-medium text-[var(--text-secondary)]">
             Average Stated Customer Max Budget
           </span>
-          <span className="text-lg font-semibold tabular-nums text-[var(--text-primary)]">
+          <span className="text-xl font-bold tabular-nums text-[var(--text-primary)]">
             {avgBudget !== null ? formatUGX(avgBudget) : "No budget data yet"}
           </span>
         </CardContent>
@@ -100,13 +95,26 @@ export default async function OwnerConversionPage() {
             {topCategories.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">No requests recorded yet.</p>
             ) : (
-              <div className="space-y-2 text-sm">
-                {topCategories.map(([name, count]) => (
-                  <div key={name} className="flex justify-between border-b border-[var(--border-subtle)] py-1.5">
-                    <span>{name}</span>
-                    <span className="font-semibold tabular-nums">{count}</span>
-                  </div>
-                ))}
+              <div className="space-y-3.5 text-sm">
+                {topCategories.map(([name, count]) => {
+                  const pct = Math.max(Math.round((count / maxCategoryCount) * 100), 4);
+                  return (
+                    <div key={name} className="space-y-1">
+                      <div className="flex justify-between gap-2">
+                        <span className="truncate font-medium text-[var(--text-primary)]">{name}</span>
+                        <span className="shrink-0 font-semibold tabular-nums text-[var(--text-secondary)]">
+                          {count}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                        <div
+                          className="h-full rounded-full bg-[#DC2626] dark:bg-[#EF4444]"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </CardContent>
@@ -120,13 +128,26 @@ export default async function OwnerConversionPage() {
             {topDistricts.length === 0 ? (
               <p className="text-xs text-[var(--text-muted)]">No requests recorded yet.</p>
             ) : (
-              <div className="space-y-2 text-sm">
-                {topDistricts.map(([name, count]) => (
-                  <div key={name} className="flex justify-between border-b border-[var(--border-subtle)] py-1.5">
-                    <span>{name}</span>
-                    <span className="font-semibold tabular-nums">{count}</span>
-                  </div>
-                ))}
+              <div className="space-y-3.5 text-sm">
+                {topDistricts.map(([name, count]) => {
+                  const pct = Math.max(Math.round((count / maxDistrictCount) * 100), 4);
+                  return (
+                    <div key={name} className="space-y-1">
+                      <div className="flex justify-between gap-2">
+                        <span className="truncate font-medium text-[var(--text-primary)]">{name}</span>
+                        <span className="shrink-0 font-semibold tabular-nums text-[var(--text-secondary)]">
+                          {count}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-[var(--bg-subtle)]">
+                        <div
+                          className="h-full rounded-full bg-[#111827] dark:bg-gray-300"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </CardContent>

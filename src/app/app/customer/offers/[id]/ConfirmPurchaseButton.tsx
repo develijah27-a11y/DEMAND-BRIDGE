@@ -162,9 +162,9 @@ export function ConfirmPurchaseButton({
             type="button"
             loading={loading}
             onClick={handleConfirm}
-            className="h-12 w-full bg-emerald-600 text-base font-semibold text-white hover:bg-emerald-700"
+            className="h-11 w-full text-sm font-semibold"
           >
-            <CheckCircle2 className="h-5 w-5" />
+            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
             Confirm Delivery &amp; Release Payment to Seller
           </Button>
 
@@ -254,9 +254,19 @@ export function ConfirmPurchaseButton({
           </Select>
         </div>
 
+        {method === "wallet" && walletBalanceUgx < totalUgx ? (
+          <Alert variant="error" title="Insufficient wallet balance">
+            You need {formatUGX(totalUgx - walletBalanceUgx)} more to pay from your wallet.{" "}
+            <Link href="/app/customer/wallet" className="font-semibold underline">
+              Top Up Wallet
+            </Link>{" "}
+            or select MTN MoMo, Airtel Money, or Bank Transfer.
+          </Alert>
+        ) : null}
+
         {method !== "wallet" && method !== "cod" ? (
           <div>
-            <FieldLabel htmlFor="pay-ref">Transaction Reference</FieldLabel>
+            <FieldLabel htmlFor="pay-ref" required>Transaction Reference</FieldLabel>
             <Input
               id="pay-ref"
               required
@@ -270,10 +280,11 @@ export function ConfirmPurchaseButton({
         <Button
           type="button"
           loading={loading}
+          disabled={method === "wallet" && walletBalanceUgx < totalUgx}
           onClick={handleConfirm}
-          className="h-12 w-full bg-emerald-600 text-base font-semibold text-white hover:bg-emerald-700"
+          className="h-11 w-full text-sm font-semibold"
         >
-          <CheckCircle2 className="h-5 w-5" />
+          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
           {method === "cod"
             ? "Confirm Purchase (Pay on Delivery)"
             : `Pay ${formatUGX(totalUgx)} into Escrow & Confirm`}
