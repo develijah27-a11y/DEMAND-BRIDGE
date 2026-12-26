@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -10,7 +11,12 @@ export interface AuthContext {
   profile: Profile;
 }
 
-export async function getOptionalAuth(): Promise<AuthContext | null> {
+/**
+ * Per-request cached auth + profile loader.
+ * Deduplicates Supabase auth.getUser() and profiles lookups across layouts and pages
+ * within the same React Server Component render for faster page loads.
+ */
+export const getOptionalAuth = cache(async (): Promise<AuthContext | null> => {
   if (!isSupabaseConfigured()) return null;
 
   const supabase = await createClient();
@@ -40,6 +46,7 @@ export async function getOptionalAuth(): Promise<AuthContext | null> {
           full_name: (user.user_metadata?.full_name as string) || "",
           email: user.email ?? null,
           phone: user.phone ?? null,
+          email_verified_at: user.email_confirmed_at ?? null,
         },
         { onConflict: "id" }
       )
@@ -55,7 +62,7 @@ export async function getOptionalAuth(): Promise<AuthContext | null> {
     email: user.email ?? null,
     profile,
   };
-}
+});
 
 export async function requireAuth(redirectTo: string = "/login"): Promise<AuthContext> {
   const ctx = await getOptionalAuth();

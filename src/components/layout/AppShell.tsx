@@ -146,12 +146,22 @@ export function AppShell({
     let active = true;
 
     async function checkNotifications() {
+      if (typeof document !== "undefined" && document.hidden) return;
       const now = Date.now();
       if (now - lastCheckRef.current < 15000) return;
       lastCheckRef.current = now;
 
+      const controller =
+        typeof AbortController !== "undefined" ? new AbortController() : null;
+      const abortTimer = controller
+        ? setTimeout(() => controller.abort(), 8000)
+        : null;
+
       try {
-        const res = await fetch("/api/notifications/unread", { cache: "no-store" });
+        const res = await fetch("/api/notifications/unread", {
+          cache: "no-store",
+          signal: controller?.signal,
+        });
         if (!res.ok || !active) return;
         const data = (await res.json()) as {
           unreadCount?: number;
@@ -186,6 +196,8 @@ export function AppShell({
         }
       } catch {
         // ignore transient network errors
+      } finally {
+        if (abortTimer) clearTimeout(abortTimer);
       }
     }
 

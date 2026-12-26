@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -18,11 +18,33 @@ export default function LoginPage() {
   const [otpCode, setOtpCode] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [needsVerification, setNeedsVerification] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const errParam = params.get("error");
+    if (errParam) {
+      if (errParam === "auth_callback_failed") {
+        setError("That verification link is invalid or expired. Please request a new link.");
+      } else if (errParam === "auth_unconfigured") {
+        setError("Authentication service is not configured yet.");
+      } else {
+        setError(errParam);
+      }
+    }
+  }, []);
 
   async function redirectAfterLogin() {
     const params = new URLSearchParams(window.location.search);
     const redirectParam = params.get("redirect");
-    if (redirectParam && redirectParam.startsWith("/") && !redirectParam.startsWith("//")) {
+    if (
+      redirectParam &&
+      redirectParam.startsWith("/") &&
+      !redirectParam.startsWith("//") &&
+      !redirectParam.startsWith("/\\")
+    ) {
       router.push(redirectParam);
       router.refresh();
       return;
@@ -60,15 +82,49 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setStatusMsg(null);
+    setNeedsVerification(false);
     try {
       const supabase = createClient();
-      const { error: authErr } = await supabase.auth.signInWithPassword({ email, password });
+      const { error: authErr } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password,
+      });
       if (authErr) throw authErr;
       await redirectAfterLogin();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to sign in.");
+      const msg = err instanceof Error ? err.message : "Failed to sign in.";
+      if (msg.toLowerCase().includes("not confirmed")) {
+        setNeedsVerification(true);
+        setError("Please verify your email address before signing in.");
+      } else {
+        setError(msg);
+      }
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleResendVerification() {
+    if (!email.trim() || resending) return;
+    setResending(true);
+    setStatusMsg(null);
+    try {
+      const res = await fetch("/api/auth/resend-verification", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+      });
+      const json = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
+      if (!res.ok) {
+        setError(json.error || "Could not resend verification email.");
+        return;
+      }
+      setStatusMsg(json.message || "Verification link sent. Check your inbox and spam folder.");
+    } catch {
+      setError("Network error while resending verification email.");
+    } finally {
+      setResending(false);
     }
   }
 
@@ -76,10 +132,11 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setStatusMsg(null);
     try {
       const supabase = createClient();
       const { error: otpErr } = await supabase.auth.signInWithOtp({
-        email,
+        email: email.trim().toLowerCase(),
         options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
       });
       if (otpErr) throw otpErr;
@@ -98,8 +155,8 @@ export default function LoginPage() {
     try {
       const supabase = createClient();
       const { error: verifyErr } = await supabase.auth.verifyOtp({
-        email,
-        token: otpCode,
+        email: email.trim().toLowerCase(),
+        token: otpCode.trim(),
         type: "email",
       });
       if (verifyErr) throw verifyErr;
@@ -112,9 +169,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg-page)]">
+    <div className="min-h-screen min-h-[100svh] bg-[var(--bg-page)]">
       <PublicHeader />
-      <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-md flex-col px-4 py-12">
+      <main id="main-content" tabIndex={-1} className="mx-auto flex max-w-md flex-col px-4 py-8 sm:py-12">
         <Card>
           <CardHeader>
             <CardTitle className="text-xl">Sign in to DemandBridge</CardTitle>
@@ -126,7 +183,7 @@ export default function LoginPage() {
             <div
               role="tablist"
               aria-label="Sign in method"
-              className="mb-5 grid grid-cols-2 gap-2 rounded-md bg-[var(--bg-subtle)] p-1"
+              className="mb-5 grid grid-cols-2 gap-2 rounded-lg bg-[var(--bg-subtle)] p-1"
             >
               <button
                 type="button"
@@ -135,8 +192,10 @@ export default function LoginPage() {
                 onClick={() => {
                   setMode("password");
                   setError(null);
+                  setStatusMsg(null);
+                  setNeedsVerification(false);
                 }}
-                className={`min-h-[40px] rounded py-1.5 text-xs font-medium ${
+                className={`min-h-[44px] rounded-md py-1.5 text-xs font-medium transition-colors ${
                   mode === "password"
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
                     : "text-[var(--text-secondary)]"
@@ -151,8 +210,10 @@ export default function LoginPage() {
                 onClick={() => {
                   setMode("otp");
                   setError(null);
+                  setStatusMsg(null);
+                  setNeedsVerification(false);
                 }}
-                className={`min-h-[40px] rounded py-1.5 text-xs font-medium ${
+                className={`min-h-[44px] rounded-md py-1.5 text-xs font-medium transition-colors ${
                   mode === "otp"
                     ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
                     : "text-[var(--text-secondary)]"
@@ -162,9 +223,31 @@ export default function LoginPage() {
               </button>
             </div>
 
+            {statusMsg ? (
+              <div
+                role="status"
+                className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+              >
+                {statusMsg}
+              </div>
+            ) : null}
+
             {error ? (
-              <div role="alert" className="animate-shake mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300">
-                {error}
+              <div
+                role="alert"
+                className="animate-shake mb-4 space-y-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/50 dark:text-red-300"
+              >
+                <p>{error}</p>
+                {needsVerification && email.trim() ? (
+                  <button
+                    type="button"
+                    disabled={resending}
+                    onClick={handleResendVerification}
+                    className="text-xs font-semibold underline hover:opacity-80 disabled:opacity-50"
+                  >
+                    {resending ? "Sending..." : "Resend verification email"}
+                  </button>
+                ) : null}
               </div>
             ) : null}
 
@@ -177,10 +260,13 @@ export default function LoginPage() {
                   <Input
                     id="email"
                     type="email"
+                    inputMode="email"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@company.ug"
+                    className="h-11"
                   />
                 </div>
                 <div>
@@ -190,12 +276,14 @@ export default function LoginPage() {
                   <Input
                     id="password"
                     type="password"
+                    autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    className="h-11"
                   />
                 </div>
-                <Button type="submit" loading={loading} className="w-full">
+                <Button type="submit" loading={loading} className="h-11 w-full">
                   Sign in
                 </Button>
               </form>
@@ -208,13 +296,16 @@ export default function LoginPage() {
                   <Input
                     id="otp-email"
                     type="email"
+                    inputMode="email"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
+                    className="h-11"
                   />
                 </div>
-                <Button type="submit" loading={loading} className="w-full">
+                <Button type="submit" loading={loading} className="h-11 w-full">
                   Send verification code
                 </Button>
               </form>
@@ -230,14 +321,17 @@ export default function LoginPage() {
                   <Input
                     id="otp-code"
                     type="text"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
                     required
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value)}
                     placeholder="123456"
+                    className="h-11 text-center text-base tracking-widest"
                   />
                 </div>
-                <Button type="submit" loading={loading} className="w-full">
-                  Verify & Sign in
+                <Button type="submit" loading={loading} className="h-11 w-full">
+                  Verify &amp; Sign in
                 </Button>
               </form>
             )}

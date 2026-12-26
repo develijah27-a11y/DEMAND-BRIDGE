@@ -29,8 +29,11 @@ export async function GET() {
       .limit(5),
   ]);
 
-  return NextResponse.json({
-    unreadCount: count ?? 0,
-    latest: latest ?? [],
-  });
+  return NextResponse.json(
+    {
+      unreadCount: count ?? 0,
+      latest: latest ?? [],
+    },
+    { headers: { "Cache-Control": "private, no-store" } }
+  );
 }
