@@ -5,12 +5,16 @@ import type { Location } from "@/types/database";
 export async function getActiveLocations(): Promise<Location[]> {
   if (!isSupabaseConfigured()) return [];
 
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("locations")
-    .select("*")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from("locations")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
 
-  return (data as Location[]) ?? [];
+    return (data as Location[]) ?? [];
+  } catch {
+    return [];
+  }
 }

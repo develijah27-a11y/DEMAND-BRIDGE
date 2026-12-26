@@ -2,6 +2,16 @@
   "name": "demandbridge",
   "version": "0.1.0",
   "private": true,
+  "browserslist": [
+    "> 0.3%",
+    "last 4 versions",
+    "not dead",
+    "iOS >= 13",
+    "Safari >= 13",
+    "Chrome >= 79",
+    "Android >= 79",
+    "Samsung >= 12"
+  ],
   "scripts": {
     "dev": "next dev",
     "build": "next build",

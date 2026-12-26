@@ -19,7 +19,14 @@ export function Reveal({
     const el = ref.current;
     if (!el) return;
 
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let prefersReduced = false;
+    try {
+      prefersReduced =
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    } catch {
+      prefersReduced = false;
+    }
     if (prefersReduced || typeof IntersectionObserver === "undefined") {
       setVisible(true);
       return;

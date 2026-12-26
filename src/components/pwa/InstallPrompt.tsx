@@ -17,59 +17,79 @@ export function InstallPrompt() {
   const [dismissed, setDismissed] = useState(true);
 
   useEffect(() => {
-    // Register service worker safely
-    if (typeof window !== "undefined" && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {
-        // Ignore registration errors in restricted environments
-      });
-    }
-
     if (typeof window === "undefined") return;
 
-    // Do not prompt if already installed in standalone mode
-    const isStandalone =
-      window.matchMedia("(display-mode: standalone)").matches ||
-      (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+    let cleanup: (() => void) | undefined;
 
-    if (isStandalone) return;
-
-    // Respect recent dismissal (7 days)
     try {
-      const last = localStorage.getItem(DISMISS_KEY);
-      if (last && Date.now() - Number(last) < 7 * 24 * 60 * 60 * 1000) {
-        return;
+      // Register service worker safely
+      if (
+        typeof navigator !== "undefined" &&
+        "serviceWorker" in navigator &&
+        navigator.serviceWorker &&
+        typeof navigator.serviceWorker.register === "function"
+      ) {
+        try {
+          navigator.serviceWorker.register("/sw.js").catch(() => {
+            // Ignore registration errors in restricted environments
+          });
+        } catch {
+          // Ignore synchronous registration errors in older WebViews
+        }
       }
+
+      // Do not prompt if already installed in standalone mode
+      const hasMatchMedia = typeof window.matchMedia === "function";
+      const isStandalone =
+        (hasMatchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+      if (isStandalone) return;
+
+      // Respect recent dismissal (7 days)
+      try {
+        const last = localStorage.getItem(DISMISS_KEY);
+        if (last && Date.now() - Number(last) < 7 * 24 * 60 * 60 * 1000) {
+          return;
+        }
+      } catch {
+        // Ignore storage blocks
+      }
+
+      setDismissed(false);
+
+      const handleBeforeInstall = (e: Event) => {
+        e.preventDefault();
+        setDeferredPrompt(e as BeforeInstallPromptEvent);
+      };
+
+      window.addEventListener("beforeinstallprompt", handleBeforeInstall);
+
+      // Detect iOS Safari where beforeinstallprompt does not fire
+      const ua = window.navigator.userAgent || "";
+      const isIos = /iphone|ipad|ipod/i.test(ua);
+      const isSafari = /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
+      if (isIos && isSafari) {
+        setShowIosGuide(true);
+      }
+
+      const handleInstalled = () => {
+        setDeferredPrompt(null);
+        setShowIosGuide(false);
+        setDismissed(true);
+      };
+      window.addEventListener("appinstalled", handleInstalled);
+
+      cleanup = () => {
+        window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
+        window.removeEventListener("appinstalled", handleInstalled);
+      };
     } catch {
-      // Ignore storage blocks
+      // Never crash the page on older phones or restricted in-app browsers
     }
-
-    setDismissed(false);
-
-    const handleBeforeInstall = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstall);
-
-    // Detect iOS Safari where beforeinstallprompt does not fire
-    const ua = window.navigator.userAgent;
-    const isIos = /iphone|ipad|ipod/i.test(ua);
-    const isSafari = /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua);
-    if (isIos && isSafari) {
-      setShowIosGuide(true);
-    }
-
-    const handleInstalled = () => {
-      setDeferredPrompt(null);
-      setShowIosGuide(false);
-      setDismissed(true);
-    };
-    window.addEventListener("appinstalled", handleInstalled);
 
     return () => {
-      window.removeEventListener("beforeinstallprompt", handleBeforeInstall);
-      window.removeEventListener("appinstalled", handleInstalled);
+      if (cleanup) cleanup();
     };
   }, []);
 

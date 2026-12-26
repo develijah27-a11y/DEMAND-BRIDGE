@@ -73,12 +73,17 @@ export function ActionForm({
     if (pending) return;
     const formData = new FormData(e.currentTarget);
 
-    if (confirmMessage && dialogRef.current) {
-      pendingFormDataRef.current = formData;
-      if (!dialogRef.current.open) {
-        dialogRef.current.showModal();
+    if (confirmMessage) {
+      if (dialogRef.current && typeof dialogRef.current.showModal === "function") {
+        pendingFormDataRef.current = formData;
+        if (!dialogRef.current.open) {
+          dialogRef.current.showModal();
+        }
+        return;
       }
-      return;
+      if (typeof window !== "undefined" && !window.confirm(confirmMessage)) {
+        return;
+      }
     }
 
     void executeAction(formData);

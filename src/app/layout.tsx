@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/layout/ThemeProvider";
@@ -10,6 +10,16 @@ const inter = Inter({
   display: "swap",
   variable: "--font-inter",
 });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0f1115" },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://demand-bridge-eta.vercel.app"),
@@ -39,11 +49,20 @@ export const metadata: Metadata = {
 const themeInitScript = `
 (function() {
   try {
-    var stored = localStorage.getItem('demandbridge-theme');
+    var stored = null;
+    try { stored = localStorage.getItem('demandbridge-theme'); } catch (err) {}
+    var prefersDark = false;
+    if (typeof window.matchMedia === 'function') {
+      prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
     var theme = stored === 'dark' || stored === 'light'
       ? stored
-      : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    document.documentElement.classList.toggle('dark', theme === 'dark');
+      : (prefersDark ? 'dark' : 'light');
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
     var meta = document.querySelector('meta[name="color-scheme"]');
     if (meta) meta.setAttribute('content', stored === 'dark' || stored === 'light' ? stored : 'light dark');
   } catch (e) {}
